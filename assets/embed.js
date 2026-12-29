@@ -39,7 +39,7 @@ function (config) {
 	}
 
 	function mark(url) {
-		bar.querySelectorAll('.avtp-nav a, .avtp-more .avtp-menu a').forEach(function (a) {
+		bar.querySelectorAll('.avtp-nav a, .avtp-links a').forEach(function (a) {
 			var link = new URL(a.href);
 			var on = !!url && link.origin === home.origin && (link.pathname === home.pathname ? url.pathname === home.pathname && !url.search : url.pathname.indexOf(link.pathname) === 0);
 			a.classList.toggle('is-active', on);
@@ -178,6 +178,17 @@ function (config) {
 			hide();
 		});
 		root.addEventListener('click', onClick);
+		// Close the menu on a click elsewhere or Escape (bar.js does this on our own sites).
+		function closeMenus(except) {
+			bar.querySelectorAll('details[open]').forEach(function (d) { if (d !== except) { d.open = false; } });
+		}
+		document.addEventListener('click', function (event) {
+			var inside = event.composedPath().filter(function (el) { return el.tagName === 'DETAILS'; })[0];
+			closeMenus(inside);
+		});
+		document.addEventListener('keydown', function (event) {
+			if (event.key === 'Escape') { closeMenus(null); }
+		});
 		if (!saved) {
 			root.addEventListener('submit', onSearch);
 			window.addEventListener('message', onMessage);

@@ -3,10 +3,16 @@
 The **AstraVita bar**: one top menu on every site of the AstraVita network, in the AstraVita theme's design.
 
 - Shown on the main site, every member site (whatever theme it uses), `wp-signup.php` and `wp-login.php`.
-- Design taken from the [AstraVita theme](https://github.com/kangarooo/astravita.pro) header: glass bar, the AstraVita logo mark, Unbounded / Manrope fonts, pill links with the red dot, gold **Join** button.
-- Left: logo and search. Centre: main links. Right: Create my site / My site, messages, notifications, account menu (or **Log in** / **Join**).
-- **Live counts:** unread messages and notifications refresh every 30 seconds without reloading the page (REST endpoint `avtp/v1/counts`, only for logged-in members). Paused while the tab is hidden, refreshed when it comes back. The menu itself is built on the server.
+- Laid out like Facebook's top bar, in the AstraVita theme's colours, logo and fonts (Unbounded / Manrope).
+- Left: logo and search. Centre: up to six icon tabs, with a name on hover and a red line under the open page.
+- Right: menu grid, messages, notifications and account (or menu grid, **Log in** and **Join**).
+- **Menu grid:** every link with a short description, in sections (People, Life Game, Market, AstraVita), and a **Create** side: post, group, Create my site.
+- **Messages and notifications** open in a panel: the 8 latest conversations, and unread notifications. Ctrl-click, or no JavaScript, opens the BuddyPress page.
+- **Live counts:** refresh every 30 seconds without reloading the page. Paused while the tab is hidden.
+- **Phones:** the tabs move into the menu grid, and each panel fills the screen.
 - The AstraVita theme hides its own header while the bar is on, so every page has the same top.
+
+![Menu grid open on the Members page](docs/menu.png)
 
 ## Install
 
@@ -15,7 +21,12 @@ Network Admin → Plugins → upload → **Network Activate**. Site owners canno
 ## Menu
 
 On the main site: **Appearance → Menus**, location **"AstraVita bar"**. The same menu is used on every site.
-Links get an icon from their address (`/members/`, `/votes/`, `/about/` …). On screens under 1300px (1400px with seven links or more) the links are behind a menu button. To choose another icon, use a CSS class on the menu item: `icon-home`, `icon-activity`, `icon-members`, `icon-groups`, `icon-theatre`, `icon-events`, `icon-learn`, `icon-votes`, `icon-shop`, `icon-site`, `icon-projects`, `icon-contact`, `icon-about`, `icon-join`, `icon-links`.
+Links get an icon from their address (`/members/`, `/votes/`, `/about/` …). The first six are tabs; all of them are in the menu grid.
+
+- **Sections:** put links under another link (sub-items) and that link's name becomes a section of the grid. Links without sub-items go to a section by their icon.
+- **Text under a name:** the menu item's *Description* (switch it on in Screen Options). Known icons have a default text.
+
+To choose another icon, use a CSS class on the menu item: `icon-home`, `icon-activity`, `icon-members`, `icon-groups`, `icon-theatre`, `icon-events`, `icon-learn`, `icon-votes`, `icon-shop`, `icon-site`, `icon-projects`, `icon-contact`, `icon-about`, `icon-join`, `icon-links`.
 
 Without a menu: Home, BuddyPress Activity / Members / Groups, and the pages `theatre`, `events`, `learn`, `votes`, `shop` when they exist.
 
@@ -43,4 +54,5 @@ Where things are kept: the **links** in the main site's database (Appearance →
 
 - `avtp_show_bar` (bool) – hide the bar on some pages.
 - `avtp_bar_items` (array) – change the centre links.
+- REST (not a filter), only for logged-in members: `avtp/v1/counts`, `avtp/v1/panel/messages`, `avtp/v1/panel/notifications` (panels are closed to kids accounts).
 - `avtp_counts_interval` (int, seconds, default 30).

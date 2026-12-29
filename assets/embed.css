@@ -11,3 +11,5 @@
 .avtp-panel.is-ready::before{display:none}
 @keyframes avtp-load{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 @media (prefers-reduced-motion:reduce){.avtp-panel::before{animation:none;width:100%}.avtp-panel iframe{transition:none}}
+/* Very small phones: "Open on astravita.pro" does not fit; the logo leads there too. */
+@media (max-width:350px){#avtp-bar .avtp-right>a.avtp-round{display:none}}

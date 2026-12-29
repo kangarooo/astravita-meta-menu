@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       AstraVita Theme
  * Plugin URI:        https://github.com/kangarooo/astravita-theme-plugin
- * Description:       The AstraVita bar: one top menu on every site of the network (main site, member sites, sign-up and login) in the AstraVita theme's design. Live message and notification counts.
- * Version:           0.3.1
+ * Description:       The AstraVita bar: one top menu on every site of the network (main site, member sites, sign-up and login) in the AstraVita theme's design. Icon tabs, menu grid, message and notification panels with live counts.
+ * Version:           0.4.0
  * Requires at least: 6.3
  * Requires PHP:      8.0
  * Network:           true
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const AVTP_VERSION = '0.3.1';
+const AVTP_VERSION = '0.4.0';
 define( 'AVTP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AVTP_URL', plugin_dir_url( __FILE__ ) );
 
