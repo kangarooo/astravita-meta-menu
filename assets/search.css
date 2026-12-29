@@ -36,6 +36,30 @@
 #avs .avs-txt small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
 #avs kbd{display:inline-block;min-width:22px;margin:0 0 0 4px;padding:3px 6px;border:0;border-radius:6px;background:var(--fill);box-shadow:none;color:var(--muted);font:600 12px/1.3 "Manrope",system-ui,sans-serif;text-align:center}
 #avs .avs-keys{flex:none;white-space:nowrap}
+#avs .avs-chip{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;padding:3px 7px;border-radius:6px;background:rgba(240,192,106,.14);color:var(--gold);font:600 13px/1.3 ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}
+/* Forms of add-ons */
+#avs .avs-panel [hidden]{display:none}
+#avs .avs-panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start;max-width:1160px;margin:0 auto;padding:0 24px 24px}
+#avs .avs-form{min-width:0;padding:16px;border-radius:14px;background:var(--card)}
+#avs .avs-form h2{padding:0 0 10px}
+#avs .avs-form p{margin:0 0 14px;color:var(--muted);font-size:14px}
+#avs .avs-form label{display:block;margin:0 0 5px;color:var(--text);font:600 14px/1.3 "Manrope",system-ui,sans-serif}
+#avs .avs-form p input,#avs .avs-form select{all:unset;box-sizing:border-box;display:block;width:100%;height:44px;padding:0 12px;border-radius:10px;background:#0b1127;box-shadow:inset 0 0 0 1px var(--fill-2);color:#fff;font:500 16px/44px "Manrope",system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis}
+#avs .avs-form select{padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(-45deg,transparent 50%,var(--muted) 50%);background-size:6px 6px;background-position:calc(100% - 20px) 20px,calc(100% - 14px) 20px;background-repeat:no-repeat;cursor:pointer}
+#avs .avs-form option{background:#0b1127;color:#fff}
+#avs .avs-form p input:focus,#avs .avs-form select:focus{box-shadow:inset 0 0 0 2px var(--gold)}
+#avs .avs-form small{display:block;margin-top:5px;color:var(--muted);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#avs .avs-form a{color:var(--gold)}
+#avs .avs-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+#avs .avs-form button{height:40px;margin:0;padding:0 14px;border:0;border-radius:10px;background:var(--fill-2);color:var(--text);font:600 14px/1 "Manrope",system-ui,sans-serif;cursor:pointer}
+#avs .avs-form button:hover{filter:brightness(1.2)}
+#avs .avs-form button:disabled{opacity:.45;cursor:default;filter:none}
+#avs .avs-form .avs-main{background:var(--gold);color:#14100a}
+#avs .avs-form .avs-note{min-height:20px;margin:0;color:var(--gold)}
+#avs .avs-item{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--fill)}
+#avs .avs-item:last-of-type{margin-bottom:14px}
+#avs .avs-item>span{flex:1;min-width:0}
+#avs .avs-item b{overflow-wrap:anywhere}
 #avs .avs-none{margin:0;padding:24px 10px;color:var(--muted);text-align:center}
 #avs .avs-foot{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;padding:12px 24px;border-top:1px solid var(--fill);color:var(--muted);font-size:13px}
 #avs .avs-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -43,5 +67,5 @@
 #avtp-bar .avs-hint{flex:none;padding:3px 7px;border:0;border-radius:6px;background:rgba(190,205,255,.13);box-shadow:none;color:#a3adcf;font:600 12px/1.3 "Manrope",system-ui,sans-serif;white-space:nowrap}
 @media (max-width:1240px){#avtp-bar .avs-hint{display:none}}
 @media (hover:none){#avs .avs-foot,#avs .avs-keys,#avs .avs-close span,#avtp-bar .avs-hint{display:none}}
-@media (max-width:640px){#avs .avs-top{padding:14px 12px 12px}#avs .avs-in{padding:0 12px 24px;columns:auto}#avs .avs-field{height:52px;padding-left:16px}#avs input{font-size:17px}#avs .avs-foot,#avs .avs-close span{display:none}}
+@media (max-width:640px){#avs .avs-top{padding:14px 12px 12px}#avs .avs-in{padding:0 12px 24px;columns:auto}#avs .avs-panel{padding:0 12px 24px}#avs .avs-field{height:52px;padding-left:16px}#avs input{font-size:17px}#avs .avs-foot,#avs .avs-close span{display:none}}
 @media (prefers-reduced-motion:reduce){#avs{animation:none}}

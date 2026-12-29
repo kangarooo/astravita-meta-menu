@@ -19,7 +19,7 @@ final class AVTP_Search {
 		if ( false === get_site_option( AVTP_Search_Settings::OPTION ) && is_array( get_site_option( 'avs_settings' ) ) ) {
 			update_site_option( AVTP_Search_Settings::OPTION, get_site_option( 'avs_settings' ) ); // Kept when that plugin is deleted.
 		}
-		// The separate AstraVita Search plugin did the same; only one of them may run.
+		// AstraVita Search 0.1.0 had a menu of its own; only one may run. From 1.0.0 it adds keywords to this one.
 		remove_action( 'plugins_loaded', array( 'AVS_Menu', 'init' ), 20 );
 		remove_action( 'plugins_loaded', array( 'AVS_Admin', 'init' ), 20 );
 		remove_action( 'rest_api_init', array( 'AVS_Results', 'register' ) );

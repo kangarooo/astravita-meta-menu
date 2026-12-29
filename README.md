@@ -47,7 +47,23 @@ Without a menu: Home, BuddyPress Activity / Members / Groups, and the pages `the
 - Keywords work with and without marks (`zinas` finds `ziņas`). A shortcut is two or three keys one after another (`g m`), or a key with Ctrl or Alt.
 - **On outside pages** the menu never starts open, the visitor counts as logged out, and only Ctrl+K works, not `g m`. A page that already uses Ctrl+K keeps it.
 - Kids accounts don't get the menu.
-- This was the separate plugin AstraVita Search 0.1.0. If that is still on, this plugin switches its code off and copies its settings; it can be deleted.
+- **Keywords:** with [AstraVita Search](https://github.com/kangarooo/astravita.pro-search) 1.0.0 the menu also takes `!w Rīga` (opens Wikipedia), `?topic` (research), and each person's own keywords and key shortcuts. Own shortcuts win over the menu's.
+
+### Add-ons
+
+Another plugin can put rows in the menu. All parts are optional, and an error in one doesn't break the menu:
+
+```js
+(window.AstraVitaSearchAddons = window.AstraVitaSearchAddons || []).push({
+  placeholder: 'Text in the empty field',
+  icons: { name: '<svg…>' },
+  home: () => [{ name: 'Section', rows: [] }],          // nothing typed
+  rows: (q) => ({ first: [], after: [], only: false, wide: false }), // sections above and below the menu's own; only: nothing else, and no request to the server
+  shortcuts: () => [{ shortcut: 'g y', url: '…' }],     // or fill: 'text'
+});
+```
+
+A row is `{ title, url, about, icon, chip, shortcut }`, or `run()` instead of `url`. `AstraVitaSearch.fill('text')`, `.panel(element)` and `.refresh()` control the window. For outside pages, add the script with the PHP filter `avtp_embed_search_js`.
 
 ## On GitHub Pages and other sites
 

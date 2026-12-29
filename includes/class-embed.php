@@ -107,6 +107,8 @@ final class AVTP_Embed {
 			'search' => AVTP_Search::active() ? AVTP_Search::config( true ) : null,
 		);
 		return "/* AstraVita bar. Made by the AstraVita menu plugin; do not copy, link to it. */\n"
+			// Add-ons of the Ctrl+K menu, e.g. keywords from AstraVita Search. Always for a logged-out visitor.
+			. ( $config['search'] ? (string) apply_filters( 'avtp_embed_search_js', '' ) : '' )
 			. file_get_contents( AVTP_DIR . 'assets/search.js' ) . "\n(" // phpcs:ignore WordPress.WP.AlternativeFunctions
 			. rtrim( (string) file_get_contents( AVTP_DIR . 'assets/embed.js' ), "; \n" ) // phpcs:ignore WordPress.WP.AlternativeFunctions
 			. ')(' . wp_json_encode( $config, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . ");\n";
