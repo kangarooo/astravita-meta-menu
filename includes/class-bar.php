@@ -102,7 +102,7 @@ final class AVTP_Bar {
 			return;
 		}
 		$h   = self::HEIGHT;
-		$top = is_admin_bar_showing() ? 32 : 0;
+		$top = is_admin_bar_showing() && ! doing_action( 'login_head' ) ? 32 : 0; // The login page never has the admin bar.
 		printf(
 			'<style id="avtp-offsets">html{margin-top:%1$dpx!important}#avtp-bar{top:%2$dpx}@media (max-width:782px){html{margin-top:%3$dpx!important}#avtp-bar{top:%4$dpx}}</style>' . "\n",
 			$h + $top,
