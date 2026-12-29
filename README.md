@@ -45,6 +45,7 @@ GitHub Pages cannot run PHP, so astravita.pro builds the bar and other pages loa
 
 - **Changes arrive by themselves.** The script is made from `includes/class-bar.php`, `assets/bar.css`, `assets/embed.*` and the menu under Appearance → Menus. After the plugin is updated on astravita.pro, or the menu is saved, other pages follow within about 5 minutes. Nobody has to change their line.
 - **No reload.** Menu links and search open in a panel under the bar (`#astravita/members/` in the address). Back, forward and shared links work. Login, sign-up, downloads and other sites take the whole window.
+- **Your own fixed menu.** The bar is 64px high and moves the page down. A page with its own fixed or sticky top can use `top:var(--astravita-bar,0px)`; without the bar that is 0. The page also gets a `resize` event when the bar appears.
 - **Private.** The bar and the panel always show the logged-out view, because the page around them belongs to someone else.
 - **Fallback.** If astravita.pro does not answer, the line loads the saved copy `embed/astravita-bar.js` from this repository. GitHub refreshes that copy every day (`.github/workflows/save-copy.yml`). In the saved copy links open normally, without the panel.
 

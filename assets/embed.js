@@ -162,7 +162,7 @@ function (config) {
 			return;
 		}
 		var style = document.createElement('style');
-		style.textContent = config.fonts + 'html{margin-top:' + config.height + 'px!important;scroll-padding-top:' + config.height + 'px}';
+		style.textContent = config.fonts + 'html{--astravita-bar:' + config.height + 'px;margin-top:' + config.height + 'px!important;scroll-padding-top:' + config.height + 'px}';
 		document.head.appendChild(style);
 
 		frame = document.createElement('iframe');
@@ -196,6 +196,7 @@ function (config) {
 			window.addEventListener('hashchange', followHash);
 		}
 		document.documentElement.insertBefore(host, document.body);
+		window.dispatchEvent(new Event('resize')); // The page moved down: let its own scripts measure again.
 		if (!saved) {
 			followHash();
 		}
