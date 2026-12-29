@@ -35,6 +35,12 @@ final class AVTP_Bar {
 		'chat'     => '<path d="M4 5h16v11H9l-5 4z"/>',
 		'bell'     => '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
 		'search'   => '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+		'projects' => '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+		'contact'  => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/>',
+		'about'    => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+		'join'     => '<path d="M12 20s-8-4.9-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.1 12 20 12 20z"/>',
+		'links'    => '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3"/>',
+		'menu'     => '<path d="M4 7h16M4 12h16M4 17h16"/>',
 		'star'     => '<path d="M12 2l2.6 6.8L22 9.3l-5.6 4.6L18 21l-6-3.8L6 21l1.6-7.1L2 9.3l7.4-.5z"/>',
 	);
 
@@ -68,6 +74,33 @@ final class AVTP_Bar {
 
 	private static function main_url( string $path = '/' ): string {
 		return get_home_url( self::main_id(), $path );
+	}
+
+	/** Icon for a menu link without an "icon-…" class, from the first part of its address. */
+	private static function icon_for( string $url ): string {
+		$path = trim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' );
+		$home = trim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+		if ( '' !== $home && str_starts_with( $path . '/', $home . '/' ) ) {
+			$path = trim( substr( $path, strlen( $home ) ), '/' );
+		}
+		if ( '' === $path ) {
+			return wp_parse_url( $url, PHP_URL_FRAGMENT ) ? 'star' : 'home';
+		}
+		$slug  = strtok( $path, '/' );
+		$other = array(
+			'vote'         => 'votes',
+			'event'        => 'events',
+			'project'      => 'projects',
+			'about-us'     => 'about',
+			'contacts'     => 'contact',
+			'contact-us'   => 'contact',
+			'get-involved' => 'join',
+			'volunteer'    => 'join',
+			'store'        => 'shop',
+			'theater'      => 'theatre',
+		);
+		$slug  = $other[ $slug ] ?? $slug;
+		return isset( self::ICONS[ $slug ] ) ? $slug : 'star';
 	}
 
 	public static function icon( string $name ): string {
@@ -130,7 +163,7 @@ final class AVTP_Bar {
 				if ( (int) $item->menu_item_parent ) {
 					continue;
 				}
-				$icon = 'star';
+				$icon = self::icon_for( (string) $item->url );
 				foreach ( (array) $item->classes as $class ) {
 					if ( str_starts_with( (string) $class, 'icon-' ) ) {
 						$icon = substr( $class, 5 );
@@ -228,7 +261,8 @@ final class AVTP_Bar {
 		$current = self::current_url();
 		$kid     = self::is_kid();
 		$nav     = '';
-		foreach ( self::items() as $i => $item ) {
+		$items   = self::items();
+		foreach ( $items as $i => $item ) {
 			$url    = (string) $item['url'];
 			$active = 0 === $i && ! $kid ? untrailingslashit( strtok( $current, '?' ) ) === untrailingslashit( $url ) : str_starts_with( $current, $url );
 			$nav   .= sprintf(
@@ -241,7 +275,7 @@ final class AVTP_Bar {
 			);
 		}
 
-		echo '<nav id="avtp-bar" aria-label="AstraVita">';
+		printf( '<nav id="avtp-bar"%s aria-label="AstraVita">', count( $items ) > 6 ? ' class="avtp-many"' : '' );
 		echo '<div class="avtp-side">';
 		printf(
 			'<a class="avtp-brand" href="%s" rel="home"><img src="%s" alt="" width="34" height="34"><span>ASTRA VITA<small>pro</small></span></a>',
@@ -253,7 +287,7 @@ final class AVTP_Bar {
 				'<form class="avtp-search" role="search" method="get" action="%s">%s<input type="search" name="s" placeholder="%s" aria-label="%s"></form>',
 				esc_url( self::main_url() ),
 				self::icon( 'search' ), // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
-				esc_attr( 'Search AstraVita' ),
+				esc_attr( 'Search' ),
 				esc_attr( 'Search AstraVita' )
 			);
 		}
@@ -261,6 +295,8 @@ final class AVTP_Bar {
 		echo '<div class="avtp-nav">' . $nav . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
 		echo '<div class="avtp-side avtp-right">';
 		self::render_right( $kid );
+		// Small screens: the same links, with their names, behind a menu button.
+		echo '<details class="avtp-drop avtp-more"><summary class="avtp-round" title="Menu" aria-label="Menu">' . self::icon( 'menu' ) . '</summary><div class="avtp-menu">' . $nav . '</div></details>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
 		echo '</div></nav>';
 	}
 

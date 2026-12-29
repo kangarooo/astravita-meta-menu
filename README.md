@@ -15,7 +15,7 @@ Network Admin → Plugins → upload → **Network Activate**. Site owners canno
 ## Menu
 
 On the main site: **Appearance → Menus**, location **"AstraVita bar"**. The same menu is used on every site.
-Give a link an icon with a CSS class on the menu item: `icon-home`, `icon-activity`, `icon-members`, `icon-groups`, `icon-theatre`, `icon-events`, `icon-learn`, `icon-votes`, `icon-shop`, `icon-site`.
+Links get an icon from their address (`/members/`, `/votes/`, `/about/` …). On screens under 1300px (1400px with seven links or more) the links are behind a menu button. To choose another icon, use a CSS class on the menu item: `icon-home`, `icon-activity`, `icon-members`, `icon-groups`, `icon-theatre`, `icon-events`, `icon-learn`, `icon-votes`, `icon-shop`, `icon-site`, `icon-projects`, `icon-contact`, `icon-about`, `icon-join`, `icon-links`.
 
 Without a menu: Home, BuddyPress Activity / Members / Groups, and the pages `theatre`, `events`, `learn`, `votes`, `shop` when they exist.
 
