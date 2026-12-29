@@ -1,0 +1,47 @@
+/* The Ctrl+K menu, in the bar's colours. Manrope comes from bar.css. */
+#avs{
+	--ink:#060915;--card:#141c38;--text:#eef1fb;--muted:#a3adcf;--gold:#f0c06a;--red:#ff3348;--fill:rgba(190,205,255,.11);--fill-2:rgba(190,205,255,.19);
+	position:fixed;left:0;right:0;top:0;bottom:0;z-index:99997;box-sizing:border-box;display:flex;flex-direction:column;
+	background:rgba(6,9,21,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--text);
+	font:500 15px/1.35 "Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:normal;text-transform:none;text-align:left;-webkit-font-smoothing:antialiased;animation:avs-in .18s ease-out
+}
+#avs[hidden]{display:none}
+@keyframes avs-in{from{opacity:0}}
+#avs *,#avs *::before{box-sizing:border-box}
+#avs svg{display:block;flex:none}
+#avs .avs-top{flex:none;width:100%;max-width:1160px;margin:0 auto;padding:28px 24px 16px}
+#avs .avs-field{display:flex;align-items:center;gap:12px;height:60px;padding:0 10px 0 20px;border-radius:16px;background:#1a2343;box-shadow:0 0 0 1px var(--fill-2);color:var(--muted)}
+#avs .avs-field:focus-within{box-shadow:0 0 0 2px var(--gold)}
+#avs input{all:unset;flex:1;min-width:0;color:#fff;font:600 19px/1.2 "Manrope",system-ui,sans-serif}
+#avs input::placeholder{color:var(--muted);opacity:1;font-weight:500}
+#avs input::-webkit-search-cancel-button{display:none}
+#avs .avs-close{display:flex;align-items:center;gap:8px;height:40px;margin:0;padding:0 12px;border:0;border-radius:10px;background:var(--fill);color:var(--text);font:600 14px/1 "Manrope",system-ui,sans-serif;cursor:pointer}
+#avs .avs-close:hover{background:var(--fill-2)}
+#avs .avs-close svg{width:18px;height:18px}
+#avs :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#avs input:focus-visible{outline:0}
+#avs .avs-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--fill-2) transparent}
+#avs .avs-in{max-width:1160px;margin:0 auto;padding:0 24px 24px;columns:3 300px;column-gap:16px}
+#avs .is-search .avs-in{columns:auto}
+#avs section{break-inside:avoid;margin:0 0 16px;padding:12px;border-radius:14px;background:var(--card)}
+#avs h2{margin:0;padding:2px 10px 6px;color:#fff;font:700 16px/1.3 "Manrope",system-ui,sans-serif;letter-spacing:normal;text-transform:none}
+#avs .avs-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:7px 10px;border-radius:10px;color:var(--text);text-decoration:none;cursor:pointer}
+#avs .avs-row:hover{background:var(--fill)}
+#avs .avs-row.is-on{background:var(--fill-2);box-shadow:inset 3px 0 0 var(--red)}
+#avs .avs-ico,#avs .avs-row img{flex:none;width:38px;height:38px;border-radius:50%}
+#avs .avs-ico{display:flex;align-items:center;justify-content:center;background:var(--fill-2)}
+#avs .avs-row img{object-fit:cover}
+#avs .avs-txt{flex:1;min-width:0;overflow-wrap:anywhere}
+#avs .avs-txt b{display:block;font-weight:700}
+#avs .avs-txt small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
+#avs kbd{display:inline-block;min-width:22px;margin:0 0 0 4px;padding:3px 6px;border:0;border-radius:6px;background:var(--fill);box-shadow:none;color:var(--muted);font:600 12px/1.3 "Manrope",system-ui,sans-serif;text-align:center}
+#avs .avs-keys{flex:none;white-space:nowrap}
+#avs .avs-none{margin:0;padding:24px 10px;color:var(--muted);text-align:center}
+#avs .avs-foot{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;padding:12px 24px;border-top:1px solid var(--fill);color:var(--muted);font-size:13px}
+#avs .avs-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Hint in the bar's own search field */
+#avtp-bar .avs-hint{flex:none;padding:3px 7px;border:0;border-radius:6px;background:rgba(190,205,255,.13);box-shadow:none;color:#a3adcf;font:600 12px/1.3 "Manrope",system-ui,sans-serif;white-space:nowrap}
+@media (max-width:1240px){#avtp-bar .avs-hint{display:none}}
+@media (hover:none){#avs .avs-foot,#avs .avs-keys,#avs .avs-close span,#avtp-bar .avs-hint{display:none}}
+@media (max-width:640px){#avs .avs-top{padding:14px 12px 12px}#avs .avs-in{padding:0 12px 24px;columns:auto}#avs .avs-field{height:52px;padding-left:16px}#avs input{font-size:17px}#avs .avs-foot,#avs .avs-close span{display:none}}
+@media (prefers-reduced-motion:reduce){#avs{animation:none}}

@@ -1,0 +1,394 @@
+/* AstraVita bar: Ctrl+K menu, live results and keyboard shortcuts.
+   root: the document, or the shadow root of the bar on a page outside WordPress. */
+window.AstraVitaSearch = { start: function (cfg, root) {
+	'use strict';
+	var outside = root !== document;
+	var mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+	var bar = root.getElementById('avtp-bar');
+	var box, input, list, say, before, rows = [], on = 0, timer, request, live = [], held = [], overflow = '';
+
+	/* ------------------------------------------------------------ helpers */
+
+	function make(tag, name, text) {
+		var el = document.createElement(tag);
+		if (name) { el.className = name; }
+		if (text) { el.textContent = text; }
+		return el;
+	}
+	function icon(name) {
+		var el = make('span', 'avs-ico');
+		el.innerHTML = cfg.icons[name] || cfg.icons.page; // Fixed SVG from the plugin.
+		return el;
+	}
+	/** Lower case, without marks: "Ziņas" → "zinas". */
+	function plain(text) {
+		return String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+	}
+	function keyNames(shortcut) {
+		return shortcut.split(/[ +]/).map(function (k) {
+			return { ctrl: mac ? '⌘' : 'Ctrl', alt: mac ? '⌥' : 'Alt', shift: 'Shift' }[k] || k.toUpperCase();
+		});
+	}
+	function keys(shortcut) {
+		var el = make('span', 'avs-keys');
+		keyNames(shortcut).forEach(function (k) { el.appendChild(make('kbd', '', k)); });
+		return el;
+	}
+	function focused() {
+		return outside && document.activeElement === root.host ? root.activeElement : document.activeElement;
+	}
+	function typing(el) {
+		return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+	}
+	function isOpen() {
+		return !!box && !box.hidden;
+	}
+
+	/* ------------------------------------------------------------ search */
+
+	/** 0 = no match. Every typed word has to be somewhere in the name, description or keywords. */
+	function score(row, words) {
+		var title = plain(row.title), tags = plain(row.keywords).split(/\s*,\s*/), about = plain(row.about), total = 0;
+		for (var i = 0; i < words.length; i++) {
+			var w = words[i], s = 0;
+			if (title.indexOf(w) === 0) { s = 5; }
+			else if (tags.indexOf(w) > -1) { s = 4; }
+			else if (title.indexOf(' ' + w) > -1) { s = 3; }
+			else if (tags.some(function (t) { return t.indexOf(w) === 0 || t.indexOf(' ' + w) > -1; })) { s = 2; }
+			else if (w.length > 2 && (title + ' ' + about).indexOf(w) > -1) { s = 1; }
+			if (!s) { return 0; }
+			total += s;
+		}
+		return total;
+	}
+	function found(words) {
+		var out = [];
+		cfg.sections.forEach(function (section) {
+			section.rows.forEach(function (row) {
+				var s = score(row, words);
+				if (s) { out.push({ row: row, s: s, n: out.length }); }
+			});
+		});
+		return out.sort(function (a, b) { return b.s - a.s || a.n - b.n; }).slice(0, 8).map(function (x) { return x.row; });
+	}
+
+	/* ------------------------------------------------------------ drawing */
+
+	function line(row) {
+		var a = make('a', 'avs-row');
+		a.id = 'avs-' + rows.length;
+		a.href = row.url === '#copy' ? location.href : row.url;
+		a.setAttribute('role', 'option');
+		a.tabIndex = -1;
+		if (row.image) {
+			var img = make('img');
+			img.src = row.image;
+			img.alt = '';
+			a.appendChild(img);
+		} else {
+			a.appendChild(icon(row.icon));
+		}
+		var txt = make('span', 'avs-txt');
+		txt.appendChild(make('b', '', row.title));
+		if (row.about) { txt.appendChild(make('small', '', row.about)); }
+		a.appendChild(txt);
+		if (row.shortcut) { a.appendChild(keys(row.shortcut)); }
+		if (row.url === '#copy') {
+			a.addEventListener('click', function (e) {
+				e.preventDefault();
+				copy(txt.firstChild);
+			});
+		}
+		rows.push(a);
+		return a;
+	}
+	function draw() {
+		var q = input.value.trim(), words = plain(q).split(/\s+/).filter(Boolean), sections = cfg.sections;
+		rows = [];
+		if (words.length) {
+			var links = found(words);
+			var all = new URL(cfg.all);
+			all.searchParams.set('s', q);
+			sections = (links.length ? [{ name: 'Menu', rows: links }] : []).concat(live, [{ name: 'Search', rows: [{ title: 'Search all of AstraVita for “' + q + '”', url: all.href, icon: 'search' }] }]);
+		}
+		var inner = make('div', 'avs-in');
+		sections.forEach(function (section, i) {
+			var el = make('section');
+			el.setAttribute('role', 'group');
+			el.setAttribute('aria-labelledby', 'avs-h' + i);
+			var h = make('h2', '', section.name);
+			h.id = 'avs-h' + i;
+			el.appendChild(h);
+			section.rows.forEach(function (row) { el.appendChild(line(row)); });
+			inner.appendChild(el);
+		});
+		list.classList.toggle('is-search', words.length > 0);
+		list.replaceChildren(inner);
+		// Nothing is chosen until the person types or uses the arrows.
+		select(words.length ? 0 : -1, false);
+	}
+	function select(n, scroll) {
+		if (rows[on]) { rows[on].classList.remove('is-on'); rows[on].removeAttribute('aria-selected'); }
+		on = n;
+		var el = rows[on];
+		if (!el) { input.removeAttribute('aria-activedescendant'); return; }
+		el.classList.add('is-on');
+		el.setAttribute('aria-selected', 'true');
+		input.setAttribute('aria-activedescendant', el.id);
+		if (scroll) { el.scrollIntoView({ block: 'nearest' }); }
+	}
+	function copy(label) {
+		var done = function (text) {
+			if (label) { label.textContent = text; }
+			if (say) { say.textContent = text; }
+		};
+		if (!navigator.clipboard) { done('Copying is blocked in this browser'); return; }
+		navigator.clipboard.writeText(location.href).then(function () { done('Link copied'); }, function () { done('Copying is blocked in this browser'); });
+	}
+
+	function ask() {
+		clearTimeout(timer);
+		if (request) { request.abort(); request = null; }
+		var q = input.value.trim();
+		if (q.length < 2) {
+			live = [];
+			return;
+		}
+		timer = setTimeout(function () {
+			var mine = request = new AbortController();
+			var url = new URL(cfg.rest);
+			url.searchParams.set('q', q);
+			fetch(url, { signal: mine.signal, credentials: outside ? 'omit' : 'same-origin', headers: cfg.nonce ? { 'X-WP-Nonce': cfg.nonce } : {} })
+				.then(function (r) { return r.ok ? r.json() : []; })
+				.then(function (data) {
+					if (mine !== request) { return; }
+					var chosen = rows[on] ? rows[on].href : '', moved = on > 0;
+					live = Array.isArray(data) ? data : [];
+					draw();
+					if (moved) { // Keep the line the person had already moved to.
+						var at = rows.findIndex(function (a) { return a.href === chosen; });
+						if (at > -1) { select(at, false); }
+					}
+					say.textContent = rows.length + ' results';
+				})
+				.catch(function () {});
+		}, 180);
+	}
+
+	/* ------------------------------------------------------- open and close */
+
+	function build() {
+		box = make('div');
+		box.id = 'avs';
+		box.hidden = true;
+		box.setAttribute('role', 'dialog');
+		box.setAttribute('aria-label', 'AstraVita menu and search');
+		var top = make('div', 'avs-top'), field = make('div', 'avs-field');
+		field.innerHTML = cfg.icons.search;
+		input = make('input');
+		input.type = 'search';
+		input.placeholder = 'Search or choose where to go';
+		input.autocomplete = 'off';
+		input.spellcheck = false;
+		input.setAttribute('role', 'combobox');
+		input.setAttribute('aria-label', 'Search AstraVita');
+		input.setAttribute('aria-expanded', 'true');
+		input.setAttribute('aria-controls', 'avs-list');
+		input.setAttribute('aria-autocomplete', 'list');
+		field.appendChild(input);
+		var x = make('button', 'avs-close');
+		x.type = 'button';
+		x.setAttribute('aria-label', 'Close the menu');
+		x.innerHTML = cfg.icons.close;
+		x.appendChild(make('span', '', 'Esc'));
+		x.addEventListener('click', close);
+		field.appendChild(x);
+		top.appendChild(field);
+		list = make('div', 'avs-list');
+		list.id = 'avs-list';
+		list.setAttribute('role', 'listbox');
+		list.setAttribute('aria-label', 'Menu');
+		var foot = make('div', 'avs-foot');
+		[['↑ ↓', 'choose'], ['Enter', 'open'], ['Esc', 'close'], [keyNames(cfg.open).join(' '), 'open this menu again']].forEach(function (h) {
+			var s = make('span', '', h[1] + ' ');
+			s.prepend(make('kbd', '', h[0]), ' ');
+			foot.appendChild(s);
+		});
+		say = make('div', 'avs-say');
+		say.setAttribute('aria-live', 'polite');
+		box.append(top, list, foot, say);
+		(outside ? root : document.body).appendChild(box);
+		input.addEventListener('input', function () {
+			if (input.value.trim().length < 2) { live = []; }
+			draw();
+			ask();
+		});
+		if (outside) { // The page must not take typed letters for its own shortcuts.
+			['keydown', 'keypress', 'keyup'].forEach(function (type) {
+				box.addEventListener(type, function (e) { e.stopPropagation(); });
+			});
+		}
+		box.addEventListener('click', function (e) { // The empty space around the cards closes the menu.
+			if (e.target === list || e.target === box || e.target.classList.contains('avs-in') || e.target.classList.contains('avs-top')) { close(); return; }
+			// Outside WordPress the link opens in the bar's panel, so the menu has to go away.
+			if (outside && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.target.closest('a[href]')) { close(); }
+		});
+	}
+	function open(text) {
+		if (!box) { build(); }
+		if (isOpen()) { input.focus(); return; }
+		before = focused();
+		live = [];
+		input.value = typeof text === 'string' ? text : '';
+		if (bar) {
+			box.style.top = Math.max(0, bar.getBoundingClientRect().bottom) + 'px';
+			bar.querySelectorAll('details[open]').forEach(function (d) { d.open = false; });
+		}
+		box.hidden = false;
+		overflow = document.documentElement.style.overflow;
+		document.documentElement.style.overflow = 'hidden';
+		// The page behind can't be reached by Tab; the bar still works.
+		held = outside ? [document.body].filter(function (el) { return !el.inert; }) : Array.prototype.filter.call(document.body.children, function (el) {
+			return el !== box && el !== bar && el.id !== 'wpadminbar' && !el.inert && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(el.tagName) && !(bar && el.contains(bar));
+		});
+		held.forEach(function (el) { el.inert = true; });
+		draw();
+		list.scrollTop = 0;
+		if (input.value) { ask(); }
+		// On a phone the keyboard would hide half of the menu.
+		if (text !== undefined || !window.matchMedia('(hover:none)').matches) { input.focus({ preventScroll: true }); }
+	}
+	function close() {
+		if (!isOpen()) { return; }
+		clearTimeout(timer);
+		if (request) { request.abort(); request = null; }
+		box.hidden = true;
+		document.documentElement.style.overflow = overflow;
+		held.forEach(function (el) { el.inert = false; });
+		if (before && before !== document.body && before.isConnected && !before.closest('.avtp-search')) { before.focus({ preventScroll: true }); }
+		else { input.blur(); }
+	}
+	function follow(row) {
+		if (row.url === '#copy') { copy(null); } else { location.href = row.url; }
+	}
+
+	/* ------------------------------------------------------------ keyboard */
+
+	function combo(e) {
+		var k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : /^Digit\d$/.test(e.code) ? e.code.slice(5) : '';
+		// The letter on the key when it is a Latin one, otherwise its place (Cyrillic keyboards).
+		if (/^[a-z0-9]$/i.test(e.key)) { k = e.key.toLowerCase(); }
+		return k && (e.ctrlKey || e.metaKey ? 'ctrl+' : '') + (e.altKey ? 'alt+' : '') + (e.shiftKey ? 'shift+' : '') + k;
+	}
+	var shortcuts = {};
+	cfg.sections.forEach(function (s) {
+		s.rows.forEach(function (row) {
+			if (row.shortcut && !shortcuts[row.shortcut]) { shortcuts[row.shortcut] = row; }
+		});
+	});
+	var typed = '', last = 0;
+
+	function onKey(e) {
+		if (e.isComposing || e.defaultPrevented || e.getModifierState && e.getModifierState('AltGraph')) { // AltGr types Latvian letters.
+			return;
+		}
+		var pressed = combo(e), at = focused(), inside = isOpen() && box.contains(at);
+		if (pressed === cfg.open && !e.repeat) {
+			if (at && at.isContentEditable) { return; } // Ctrl+K adds a link in text editors.
+			e.preventDefault();
+			if (isOpen()) { close(); } else { open(''); }
+			return;
+		}
+		if (isOpen()) {
+			if (e.key === 'Escape') {
+				if (bar && bar.querySelector('details[open], .is-open')) { return; } // A menu of the bar closes first.
+				e.preventDefault();
+				close();
+				return;
+			}
+			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+				if (inside || !at || at === document.body) {
+					e.preventDefault();
+					var step = e.key === 'ArrowDown' ? 1 : -1;
+					select(on < 0 ? (step > 0 ? 0 : rows.length - 1) : (on + step + rows.length) % rows.length, true);
+				}
+				return;
+			}
+			if (e.key === 'Enter' && at === input && rows[on]) {
+				e.preventDefault();
+				if (e.ctrlKey || e.metaKey) { window.open(rows[on].href, '_blank', 'noopener'); } else { rows[on].click(); }
+				return;
+			}
+		}
+		if (!pressed || e.repeat) {
+			return;
+		}
+		if (pressed.indexOf('+') > -1) {
+			if (shortcuts[pressed] && !typing(at)) {
+				e.preventDefault();
+				follow(shortcuts[pressed]);
+			}
+			return;
+		}
+		if (typing(at)) {
+			return;
+		}
+		// Plain keys one after another, within a second.
+		var now = Date.now();
+		typed = (now - last < 1000 && typed ? typed + ' ' : '') + pressed;
+		last = now;
+		while (typed) {
+			if (shortcuts[typed]) {
+				e.preventDefault();
+				follow(shortcuts[typed]);
+				typed = '';
+				return;
+			}
+			var starts = Object.keys(shortcuts).some(function (s) { return s.indexOf(typed + ' ') === 0; });
+			if (starts) { return; }
+			typed = typed.split(' ').slice(1).join(' ');
+		}
+	}
+	document.addEventListener('keydown', function (e) {
+		if (!outside || isOpen()) { onKey(e); }
+	}, true);
+	if (outside) { // A page with its own Ctrl+K keeps it.
+		document.addEventListener('keydown', function (e) {
+			if (!isOpen()) { onKey(e); }
+		});
+	}
+
+	/* ------------------------------------------------------ bar and main page */
+
+	if (bar) {
+		bar.querySelectorAll('.avtp-search').forEach(function (form) {
+			var field = form.querySelector('input');
+			var hint = make('kbd', 'avs-hint', keyNames(cfg.open).join(' '));
+			hint.setAttribute('aria-hidden', 'true');
+			form.appendChild(hint);
+			form.addEventListener('click', function () { open(field.value); });
+			field.addEventListener('input', function () { // Reached with Tab and typed in.
+				var text = field.value;
+				field.value = '';
+				if (isOpen()) { input.value = text; draw(); ask(); input.focus(); } else { open(text); }
+			});
+		});
+	}
+	window.addEventListener('pageshow', function (e) { if (e.persisted) { close(); } });
+
+	if (cfg.start !== 'off' && !location.hash && !location.search) {
+		var seen = false;
+		if (cfg.start === 'session') {
+			try {
+				seen = !!sessionStorage.getItem('avs-start');
+				sessionStorage.setItem('avs-start', '1');
+			} catch (err) {}
+		}
+		if (!seen) { open(); }
+	}
+	window.AstraVitaSearch.open = open;
+	window.AstraVitaSearch.close = close;
+} };
+if (window.AVTP_SEARCH) {
+	window.AstraVitaSearch.start(window.AVTP_SEARCH, document);
+}

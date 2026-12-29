@@ -48,6 +48,15 @@
 			form.target = '_top';
 		}
 	});
+	// Ctrl+K: the menu belongs to the bar above this page.
+	document.addEventListener('keydown', function (event) {
+		var key = /^[a-z0-9]$/i.test(event.key) ? event.key.toLowerCase() : event.code.replace(/^(Key|Digit)/, '').toLowerCase();
+		var pressed = (event.ctrlKey || event.metaKey ? 'ctrl+' : '') + (event.altKey ? 'alt+' : '') + (event.shiftKey ? 'shift+' : '') + key;
+		if (pressed === window.AVTP_OPEN && !event.defaultPrevented && !(document.activeElement && document.activeElement.isContentEditable)) {
+			event.preventDefault();
+			window.parent.postMessage({ astravita: 'search' }, '*');
+		}
+	});
 	function ready() {
 		window.parent.postMessage({ astravita: 'ready', url: location.href, title: document.title }, '*'); // Public page, public address.
 	}

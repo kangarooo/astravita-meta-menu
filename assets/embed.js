@@ -123,7 +123,15 @@ function (config) {
 
 	/** The page in the panel tells which address it shows. */
 	function onMessage(event) {
-		if (!shown || event.origin !== home.origin || event.source !== frame.contentWindow || !event.data || event.data.astravita !== 'ready') {
+		if (!shown || event.origin !== home.origin || event.source !== frame.contentWindow || !event.data) {
+			return;
+		}
+		if (event.data.astravita === 'search' && window.AstraVitaSearch.open) { // Ctrl+K pressed inside the panel.
+			window.focus();
+			window.AstraVitaSearch.open('');
+			return;
+		}
+		if (event.data.astravita !== 'ready') {
 			return;
 		}
 		var url = inPanel(event.data.url);
@@ -196,6 +204,9 @@ function (config) {
 			window.addEventListener('hashchange', followHash);
 		}
 		document.documentElement.insertBefore(host, document.body);
+		if (config.search) {
+			window.AstraVitaSearch.start(config.search, root);
+		}
 		window.dispatchEvent(new Event('resize')); // The page moved down: let its own scripts measure again.
 		if (!saved) {
 			followHash();

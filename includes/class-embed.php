@@ -100,12 +100,14 @@ final class AVTP_Embed {
 			'home'   => get_home_url( is_multisite() ? get_main_site_id() : null, '/' ),
 			'height' => AVTP_Bar::HEIGHT,
 			'fonts'  => implode( '', $faces[0] ),
-			'css'    => str_replace( $faces[0], '', $css ) . (string) file_get_contents( AVTP_DIR . 'assets/embed.css' ), // phpcs:ignore WordPress.WP.AlternativeFunctions
+			'css'    => str_replace( $faces[0], '', $css ) . (string) file_get_contents( AVTP_DIR . 'assets/search.css' ) . (string) file_get_contents( AVTP_DIR . 'assets/embed.css' ), // phpcs:ignore WordPress.WP.AlternativeFunctions
 			'html'   => AVTP_Bar::html_for_embed(),
 			'back'   => AVTP_Bar::icon( 'back' ),
 			'full'   => AVTP_Bar::icon( 'full' ),
+			'search' => AVTP_Search::active() ? AVTP_Search::config( true ) : null,
 		);
-		return "/* AstraVita bar. Made by the AstraVita menu plugin; do not copy, link to it. */\n("
+		return "/* AstraVita bar. Made by the AstraVita menu plugin; do not copy, link to it. */\n"
+			. file_get_contents( AVTP_DIR . 'assets/search.js' ) . "\n(" // phpcs:ignore WordPress.WP.AlternativeFunctions
 			. rtrim( (string) file_get_contents( AVTP_DIR . 'assets/embed.js' ), "; \n" ) // phpcs:ignore WordPress.WP.AlternativeFunctions
 			. ')(' . wp_json_encode( $config, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . ");\n";
 	}
@@ -137,7 +139,7 @@ final class AVTP_Embed {
 
 	public static function framed_script(): void {
 		if ( self::framed() ) {
-			echo '<script>' . file_get_contents( AVTP_DIR . 'assets/framed.js' ) . "</script>\n"; // phpcs:ignore WordPress -- our own file.
+			echo '<script>window.AVTP_OPEN=' . wp_json_encode( AVTP_Search_Settings::get()['open'] ) . ';' . file_get_contents( AVTP_DIR . 'assets/framed.js' ) . "</script>\n"; // phpcs:ignore WordPress -- our own file.
 		}
 	}
 }

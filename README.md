@@ -35,6 +35,20 @@ Without a menu: Home, BuddyPress Activity / Members / Groups, and the pages `the
 - **AstraVita ID** (optional): kids accounts see only the theatre; "Create my site" and "My site" buttons.
 - **BuddyPress** (optional): activity / members / groups links, message and notification counts.
 
+## Ctrl+K menu
+
+**Ctrl+K** (⌘K on a Mac) opens one menu with everything, and **Esc** closes it. The bar's search field opens it too. It works on every site of the network and on outside pages with the bar.
+
+![The Ctrl+K menu on the main page](docs/search.png)
+
+- All links of the bar, own links, Create, account pages and "Copy the link to this page".
+- Results while typing: members, groups and published pages of the main site. Kids accounts, hidden groups, drafts and password-protected pages are never shown.
+- **Network Admin → Search:** the key, how the main page starts (menu open every time, once per visit, or closed), keywords and shortcuts for every link, and own links.
+- Keywords work with and without marks (`zinas` finds `ziņas`). A shortcut is two or three keys one after another (`g m`), or a key with Ctrl or Alt.
+- **On outside pages** the menu never starts open, the visitor counts as logged out, and only Ctrl+K works, not `g m`. A page that already uses Ctrl+K keeps it.
+- Kids accounts don't get the menu.
+- This was the separate plugin AstraVita Search 0.1.0. If that is still on, this plugin switches its code off and copies its settings; it can be deleted.
+
 ## On GitHub Pages and other sites
 
 GitHub Pages cannot run PHP, so astravita.pro builds the bar and other pages load the result with one line in `<head>`:
@@ -54,6 +68,7 @@ Where things are kept: the **links** in the main site's database (Appearance →
 ## Filters
 
 - `avtp_show_bar` (bool) – hide the bar on some pages.
+- `avtp_search_active` (bool), `avtp_search_sections` (array) – the Ctrl+K menu. In JavaScript: `AstraVitaSearch.open('text')`, `AstraVitaSearch.close()`.
 - `avtp_bar_items` (array) – change the centre links.
 - REST (not a filter), only for logged-in members: `avtp/v1/counts`, `avtp/v1/panel/messages`, `avtp/v1/panel/notifications` (panels are closed to kids accounts).
 - `avtp_counts_interval` (int, seconds, default 30).
