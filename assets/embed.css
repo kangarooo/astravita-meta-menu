@@ -1,0 +1,13 @@
+
+/* Only on pages outside WordPress: the panel that shows AstraVita pages without a reload. */
+:host{all:initial}
+#avtp-bar{z-index:2147483001;background:rgba(6,9,21,.94);letter-spacing:normal;word-spacing:normal;text-transform:none;font-style:normal;text-indent:0;visibility:visible;direction:ltr}
+#avtp-bar :focus-visible{outline:2px solid var(--avtp-gold);outline-offset:2px}
+.avtp-panel{position:fixed;left:0;right:0;top:64px;bottom:0;z-index:2147483000;background:#060915}
+.avtp-panel[hidden],#avtp-bar .avtp-round[hidden]{display:none}
+.avtp-panel iframe{display:block;width:100%;height:100%;border:0;background:#fff;opacity:0;transition:opacity .2s}
+.avtp-panel.is-ready iframe{opacity:1}
+.avtp-panel::before{content:"";position:absolute;left:0;top:0;height:3px;width:40%;background:#f0c06a;animation:avtp-load 1.1s ease-in-out infinite}
+.avtp-panel.is-ready::before{display:none}
+@keyframes avtp-load{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.avtp-panel::before{animation:none;width:100%}.avtp-panel iframe{transition:none}}

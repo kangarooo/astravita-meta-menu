@@ -24,6 +24,21 @@ Without a menu: Home, BuddyPress Activity / Members / Groups, and the pages `the
 - **AstraVita ID** (optional): kids accounts see only the theatre; "Create my site" and "My site" buttons.
 - **BuddyPress** (optional): activity / members / groups links, message and notification counts.
 
+## On GitHub Pages and other sites
+
+GitHub Pages cannot run PHP, so astravita.pro builds the bar and other pages load the result with one line in `<head>`:
+
+```html
+<script src="https://astravita.pro/astravita-bar.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/kangarooo/astravita-meta-menu@main/embed/astravita-bar.js';document.head.appendChild(s)" defer></script>
+```
+
+- **Changes arrive by themselves.** The script is made from `includes/class-bar.php`, `assets/bar.css`, `assets/embed.*` and the menu under Appearance → Menus. After the plugin is updated on astravita.pro, or the menu is saved, other pages follow within about 5 minutes. Nobody has to change their line.
+- **No reload.** Menu links and search open in a panel under the bar (`#astravita/members/` in the address). Back, forward and shared links work. Login, sign-up, downloads and other sites take the whole window.
+- **Private.** The bar and the panel always show the logged-out view, because the page around them belongs to someone else.
+- **Fallback.** If astravita.pro does not answer, the line loads the saved copy `embed/astravita-bar.js` from this repository. GitHub refreshes that copy every day (`.github/workflows/save-copy.yml`). In the saved copy links open normally, without the panel.
+
+Where things are kept: the **links** in the main site's database (Appearance → Menus), the **design** in this repository. Nothing is saved in the plugin folder, because an update replaces it.
+
 ## Filters
 
 - `avtp_show_bar` (bool) – hide the bar on some pages.

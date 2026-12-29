@@ -19,6 +19,9 @@ final class AVTP_Bar {
 
 	const HEIGHT = 64;
 
+	/** Building the bar for a page outside WordPress: no page of ours is "current". */
+	private static bool $embed = false;
+
 	/** 24×24 stroke icons. */
 	const ICONS = array(
 		'home'     => '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
@@ -40,6 +43,8 @@ final class AVTP_Bar {
 		'about'    => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
 		'join'     => '<path d="M12 20s-8-4.9-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.1 12 20 12 20z"/>',
 		'links'    => '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3"/>',
+		'back'     => '<path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>',
+		'full'     => '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
 		'menu'     => '<path d="M4 7h16M4 12h16M4 17h16"/>',
 		'star'     => '<path d="M12 2l2.6 6.8L22 9.3l-5.6 4.6L18 21l-6-3.8L6 21l1.6-7.1L2 9.3l7.4-.5z"/>',
 	);
@@ -111,7 +116,7 @@ final class AVTP_Bar {
 	/* -------------------------------------------------------------- assets */
 
 	public static function assets(): void {
-		if ( ! self::active() ) {
+		if ( ! self::active() || AVTP_Embed::framed() ) {
 			return;
 		}
 		wp_enqueue_style( 'avtp-bar', AVTP_URL . 'assets/bar.css', array(), AVTP_VERSION );
@@ -132,6 +137,10 @@ final class AVTP_Bar {
 	/** Push the page down by the bar height (plus the admin bar when it shows). */
 	public static function offsets(): void {
 		if ( ! self::active() ) {
+			return;
+		}
+		if ( AVTP_Embed::framed() ) { // The panel already has the bar above it.
+			echo '<style id="avtp-offsets">html{margin-top:0!important}</style>' . "\n";
 			return;
 		}
 		$h   = self::HEIGHT;
@@ -249,13 +258,25 @@ final class AVTP_Bar {
 	}
 
 	private static function current_url(): string {
+		if ( self::$embed ) {
+			return '';
+		}
 		$host = (string) ( $_SERVER['HTTP_HOST'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		$uri  = (string) ( $_SERVER['REQUEST_URI'] ?? '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		return set_url_scheme( '//' . $host . $uri );
 	}
 
+	/** The logged-out bar as HTML; the caller has already set the visitor to nobody. */
+	public static function html_for_embed(): string {
+		self::$embed = true;
+		ob_start();
+		self::render();
+		self::$embed = false;
+		return (string) ob_get_clean();
+	}
+
 	public static function render(): void {
-		if ( ! self::active() ) {
+		if ( ! self::active() || ( ! self::$embed && AVTP_Embed::framed() ) ) {
 			return;
 		}
 		$current = self::current_url();

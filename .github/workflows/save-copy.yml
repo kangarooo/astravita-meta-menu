@@ -1,0 +1,29 @@
+name: Save a copy of the bar
+# embed/astravita-bar.js is what other sites show while astravita.pro is down.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the current bar
+        run: |
+          # Any problem with the site: keep yesterday's copy.
+          curl -fsS --retry 3 --max-time 30 https://astravita.pro/astravita-bar.js -o new.js || { rm -f new.js; exit 0; }
+          if head -c 20 new.js | grep -q '^/\* AstraVita bar' && grep -q 'avtp-bar' new.js && node --check new.js; then
+            mv new.js embed/astravita-bar.js
+          else
+            rm -f new.js; echo '::warning::astravita.pro did not send a usable bar'
+          fi
+      - name: Save it when it changed
+        run: |
+          git diff --quiet -- embed && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Save a copy of the current bar' -- embed
+          git push
