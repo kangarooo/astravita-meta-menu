@@ -72,7 +72,8 @@ final class AVTP_Embed {
 		$js   = self::script();
 		$etag = '"' . md5( $js ) . '"';
 		header( 'Content-Type: application/javascript; charset=utf-8' );
-		header( 'Cache-Control: public, max-age=300' );
+		// "private": otherwise Cloudflare keeps it and tells browsers to keep it for 4 hours.
+		header( 'Cache-Control: private, max-age=300' );
 		header( 'X-LiteSpeed-Cache-Control: no-cache' );
 		header( 'ETag: ' . $etag );
 		if ( trim( (string) ( $_SERVER['HTTP_IF_NONE_MATCH'] ?? '' ) ) === $etag ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only compared.
