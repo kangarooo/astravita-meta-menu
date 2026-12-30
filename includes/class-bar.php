@@ -161,6 +161,7 @@ final class AVTP_Bar {
 			'volunteer'    => 'join',
 			'store'        => 'shop',
 			'theater'      => 'theatre',
+			'voice'        => 'votes',
 			'listings'     => 'market',
 			'classifieds'  => 'market',
 			'quests'       => 'medals',

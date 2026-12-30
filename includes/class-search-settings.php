@@ -21,7 +21,7 @@ final class AVTP_Search_Settings {
 		'theatre'       => array( 'stories, watch, teātris, stāsti', 'g t' ),
 		'events'        => array( 'calendar, concerts, tickets, pasākumi, koncerti, biļetes', 'g e' ),
 		'learn'         => array( 'courses, study, mācības, kursi', 'g l' ),
-		'votes'         => array( 'polls, surveys, nominations, balsojumi, aptaujas, balsot', 'g v' ),
+		'votes'         => array( 'voice, balss, polls, surveys, nominations, balsojumi, aptaujas, balsot', 'g v' ),
 		'market'        => array( 'classifieds, ads, buy, sell, rent, sludinājumi, tirgus, pirkt, pārdot, īre', 'g k' ),
 		'needs'         => array( 'help, hero, support, volunteer, palīdzība, vajadzības, atbalsts', 'g d' ),
 		'medals'        => array( 'quests, achievements, awards, medaļas, uzdevumi', 'g q' ),
