@@ -43,6 +43,12 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 	function typing(el) {
 		return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 	}
+	/** Another website: not AstraVita, not a member's site on its subdomain, not the page we are on. Opens in a new tab. */
+	function away(address) {
+		var url, own = new URL(cfg.all).hostname.replace(/^www\./, '');
+		try { url = new URL(address, location.href); } catch (err) { return false; }
+		return /^https?:$/.test(url.protocol) && url.origin !== location.origin && url.hostname !== own && url.hostname.slice(-own.length - 1) !== '.' + own;
+	}
 	function isOpen() {
 		return !!box && !box.hidden && !intro;
 	}
@@ -105,6 +111,14 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		a.appendChild(txt);
 		if (row.chip) { a.appendChild(make('code', 'avs-chip', row.chip)); }
 		if (row.shortcut) { a.appendChild(keys(row.shortcut)); }
+		if (!row.run && away(a.href)) {
+			a.target = '_blank';
+			a.rel = 'noopener';
+			var out = make('span', 'avs-out', '↗');
+			out.setAttribute('role', 'img');
+			out.setAttribute('aria-label', 'opens in a new tab');
+			a.appendChild(out);
+		}
 		if (row.run) {
 			a.addEventListener('click', function (e) {
 				e.preventDefault();
@@ -304,7 +318,7 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		box.addEventListener('click', function (e) { // The empty space around the cards closes the menu.
 			if (e.target === list || e.target === box || e.target.classList.contains('avs-in') || e.target.classList.contains('avs-top')) { close(); return; }
 			// Outside WordPress the link opens in the bar's panel, so the menu has to go away.
-			if (outside && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.target.closest('a[href]')) { close(); }
+			if (outside && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.target.closest('a[href]:not([target])')) { close(); }
 		});
 	}
 	function open(text) {
@@ -343,7 +357,7 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		else { input.blur(); }
 	}
 	function follow(row) {
-		if (row.fill) { fill(row.fill); } else if (row.url === '#copy') { copy(null); } else { location.href = row.url; }
+		if (row.fill) { fill(row.fill); } else if (row.url === '#copy') { copy(null); } else if (away(row.url)) { window.open(row.url, '_blank', 'noopener'); } else { location.href = row.url; }
 	}
 
 	/* ------------------------------------------------------------ keyboard */

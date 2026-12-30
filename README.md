@@ -49,6 +49,7 @@ Without a menu: Home, BuddyPress Activity / Members / Groups, and the pages `the
 - **On outside pages** there is no introduction, the visitor counts as logged out, and only Ctrl+K works, not `g m`. A page that already uses Ctrl+K keeps it.
 - Kids accounts don't get the menu.
 - **Keywords:** with [AstraVita Search](https://github.com/kangarooo/astravita.pro-search) 1.0.0 the menu also takes `!w Rīga` (opens Wikipedia), `?topic` (research), and each person's own keywords and key shortcuts. Own shortcuts win over the menu's.
+- **Same tab or new tab:** AstraVita and member sites on its subdomains open in the same tab. Every other website opens in a new tab and has a ↗. The menu stays open behind it, so several can be opened one after another.
 
 ### Add-ons
 
