@@ -54,6 +54,8 @@
 #avtp-bar .avtp-btn--ghost:hover{background:var(--avtp-fill-2)}
 #avtp-bar .avtp-btn--gold{background:var(--avtp-gold);color:var(--avtp-ink)}
 #avtp-bar .avtp-btn--gold:hover{background:#f7d08a}
+#avtp-bar .avtp-btn--icon{gap:8px;padding-left:7px}
+#avtp-bar .avtp-btn--icon img{flex:none;display:block;width:28px;height:28px;max-width:none;margin:0}
 #avtp-bar .avtp-round{position:relative;display:flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:var(--avtp-fill);color:var(--avtp-text);cursor:pointer;transition:background .15s,color .15s}
 #avtp-bar .avtp-round:hover{background:var(--avtp-fill-2)}
 #avtp-bar details[open]>.avtp-round,#avtp-bar .avtp-live.is-open>.avtp-round{background:rgba(240,192,106,.2);color:var(--avtp-gold)}
@@ -127,5 +129,6 @@
 	#avtp-bar .avtp-create{flex:none}
 	#avtp-bar .avtp-row{min-height:54px}
 	#avtp-bar .avtp-btn{padding:0 14px;font-size:14px}
+	#avtp-bar .avtp-btn--icon{gap:6px;padding:0 12px 0 6px}
 }
 @media (prefers-reduced-motion:reduce){#avtp-bar *,#avtp-bar *::before,#avtp-bar *::after{transition:none!important;animation:none!important}}

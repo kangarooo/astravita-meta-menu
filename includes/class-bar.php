@@ -538,14 +538,23 @@ final class AVTP_Bar {
 		);
 	}
 
+	/** The official Smart-ID icon from AstraVita ID; '' while that plugin is off, because then nobody can join with Smart-ID. */
+	private static function smart_id_icon(): string {
+		$file = 'assets/smart-id-icon.png';
+		return defined( 'AVID_FILE' ) && is_readable( plugin_dir_path( AVID_FILE ) . $file ) ? plugins_url( $file, AVID_FILE ) : '';
+	}
+
 	private static function render_right( bool $kid, array $items ): void {
 		if ( ! is_user_logged_in() ) {
 			self::render_grid( $kid, $items );
+			$smart_id = self::smart_id_icon();
 			printf(
-				'<a class="avtp-btn avtp-btn--ghost" href="%s">%s</a><a class="avtp-btn avtp-btn--gold" href="%s">%s</a>',
+				'<a class="avtp-btn avtp-btn--ghost" href="%s">%s</a><a class="avtp-btn avtp-btn--gold%s" href="%s">%s%s</a>',
 				esc_url( get_site_url( self::main_id(), 'wp-login.php', 'login' ) ),
 				esc_html( 'Log in' ),
+				$smart_id ? ' avtp-btn--icon' : '',
 				esc_url( is_multisite() ? network_site_url( 'wp-signup.php' ) : wp_registration_url() ),
+				$smart_id ? '<img src="' . esc_url( $smart_id ) . '" alt="" title="Smart-ID" width="28" height="28">' : '',
 				esc_html( 'Join' )
 			);
 			return;

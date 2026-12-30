@@ -32,7 +32,7 @@ Without a menu: Home, BuddyPress Activity / Members / Groups, and the pages `the
 
 ## Works with
 
-- **AstraVita ID** (optional): kids accounts see only the theatre; "Create my site" and "My site" buttons.
+- **AstraVita ID** (optional): kids accounts see only the theatre; "Create my site" and "My site" buttons, and the Smart-ID icon in **Join**.
 - **BuddyPress** (optional): activity / members / groups links, message and notification counts.
 
 ## Ctrl+K menu
