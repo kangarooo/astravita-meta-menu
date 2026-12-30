@@ -43,9 +43,10 @@ Without a menu: Home, BuddyPress Activity / Members / Groups, and the pages `the
 
 - All links of the bar, own links, Create, account pages and "Copy the link to this page".
 - Results while typing: members, groups and published pages of the main site. Kids accounts, hidden groups, drafts and password-protected pages are never shown.
-- **Network Admin → Search:** the key, how the main page starts (menu open every time, once per visit, or closed), keywords and shortcuts for every link, and own links.
+- **Network Admin → Search:** the key, what a first visit shows, keywords and shortcuts for every link, and own links.
 - Keywords work with and without marks (`zinas` finds `ziņas`). A shortcut is two or three keys one after another (`g m`), or a key with Ctrl or Alt.
-- **On outside pages** the menu never starts open, the visitor counts as logged out, and only Ctrl+K works, not `g m`. A page that already uses Ctrl+K keeps it.
+- **First visit:** the menu comes out of the search field once, goes back into it, and a sign shows Ctrl+K. It never covers the page after that, and any scroll, Esc or click ends it early. Remembered in the browser.
+- **On outside pages** there is no introduction, the visitor counts as logged out, and only Ctrl+K works, not `g m`. A page that already uses Ctrl+K keeps it.
 - Kids accounts don't get the menu.
 - **Keywords:** with [AstraVita Search](https://github.com/kangarooo/astravita.pro-search) 1.0.0 the menu also takes `!w Rīga` (opens Wikipedia), `?topic` (research), and each person's own keywords and key shortcuts. Own shortcuts win over the menu's.
 

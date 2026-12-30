@@ -57,7 +57,7 @@ final class AVTP_Search_Admin {
 		$start = $text( $in['start'] ?? '' );
 		$new   = array(
 			'open'  => str_contains( $open, '+' ) ? $open : $old['open'],
-			'start' => in_array( $start, array( 'always', 'session', 'off' ), true ) ? $start : 'always',
+			'start' => 'off' === $start ? 'off' : 'intro',
 			'words' => $old['words'], // Links that are not on the screen now keep their words.
 			'links' => array(),
 		);
@@ -156,8 +156,8 @@ final class AVTP_Search_Admin {
 		}
 		echo '<form method="post">';
 		wp_nonce_field( 'avs_save' );
-		echo '<table class="form-table"><tr><th><label for="avs-open">Open the menu with</label></th><td><input id="avs-open" name="open" type="text" class="regular-text" style="width:10em" value="' . esc_attr( $set['open'] ) . '"><p class="description">On a Mac, Ctrl also means ⌘.</p></td></tr><tr><th>On the main page</th><td>';
-		foreach ( array( 'always' => 'Start with the menu open every time', 'session' => 'Start open once per visit', 'off' => 'Start closed' ) as $key => $label ) {
+		echo '<table class="form-table"><tr><th><label for="avs-open">Open the menu with</label></th><td><input id="avs-open" name="open" type="text" class="regular-text" style="width:10em" value="' . esc_attr( $set['open'] ) . '"><p class="description">On a Mac, Ctrl also means ⌘.</p></td></tr><tr><th>First visit</th><td>';
+		foreach ( array( 'intro' => 'Show once how the menu comes out of the search field, and where Ctrl+K is', 'off' => 'Show nothing' ) as $key => $label ) {
 			printf( '<label style="display:block;margin-bottom:6px"><input type="radio" name="start" value="%s"%s> %s</label>', esc_attr( $key ), checked( $set['start'], $key, false ), esc_html( $label ) );
 		}
 		echo '</td></tr></table>';

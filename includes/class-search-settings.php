@@ -4,7 +4,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * One network-wide option:
  *   open  – key that opens the menu, e.g. "ctrl+k"
- *   start – main page: "always" open, once per "session", or "off"
+ *   start – first visit: "intro" shows where the menu is, or "off"
  *   words – keywords and shortcut for links that already exist: id => [ keywords, shortcut ]
  *   links – own links: [ title, url, about, keywords, shortcut, who ]
  */
@@ -43,10 +43,13 @@ final class AVTP_Search_Settings {
 
 	public static function get(): array {
 		$saved = get_site_option( self::OPTION, array() );
-		return array_merge(
-			array( 'open' => 'ctrl+k', 'start' => 'always', 'words' => array(), 'links' => array() ),
+		$all   = array_merge(
+			array( 'open' => 'ctrl+k', 'start' => 'intro', 'words' => array(), 'links' => array() ),
 			is_array( $saved ) ? $saved : array()
 		);
+		// Until 0.5.0 the menu could cover the main page ("always", "session"); now it only introduces itself.
+		$all['start'] = 'off' === $all['start'] ? 'off' : 'intro';
+		return $all;
 	}
 
 	/** Id of an existing link in "words": the same for http/https and for every member site. */

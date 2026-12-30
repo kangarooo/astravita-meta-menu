@@ -5,7 +5,7 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 	var outside = root !== document;
 	var mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 	var bar = root.getElementById('avtp-bar');
-	var box, input, list, say, before, rows = [], on = 0, timer, request, live = [], held = [], overflow = '';
+	var box, input, list, say, before, rows = [], on = 0, timer, request, live = [], held = [], overflow = '', intro = null;
 	var alone = false, panel = null, shortcuts = {};
 
 	/* ------------------------------------------------------------ helpers */
@@ -44,7 +44,7 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 	}
 	function isOpen() {
-		return !!box && !box.hidden;
+		return !!box && !box.hidden && !intro;
 	}
 
 	/** Other plugins add rows here, e.g. keywords from AstraVita Search. A broken one must not break the menu. */
@@ -295,6 +295,12 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 				box.addEventListener(type, function (e) { e.stopPropagation(); });
 			});
 		}
+		box.addEventListener('click', function (e) {
+			if (intro && !e.target.closest('a[href]')) { // Clicked while the menu introduces itself.
+				if (e.target.closest('.avs-field') && !e.target.closest('.avs-close')) { open(''); } else { intro.end(); }
+				e.stopImmediatePropagation();
+			}
+		});
 		box.addEventListener('click', function (e) { // The empty space around the cards closes the menu.
 			if (e.target === list || e.target === box || e.target.classList.contains('avs-in') || e.target.classList.contains('avs-top')) { close(); return; }
 			// Outside WordPress the link opens in the bar's panel, so the menu has to go away.
@@ -302,6 +308,7 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		});
 	}
 	function open(text) {
+		if (intro) { intro.stop(); }
 		if (!box) { build(); }
 		if (isOpen()) { input.focus(); return; }
 		before = focused();
@@ -449,15 +456,120 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 	}
 	window.addEventListener('pageshow', function (e) { if (e.persisted) { close(); } });
 
-	if (cfg.start !== 'off' && !location.hash && !location.search) {
-		var seen = false;
-		if (cfg.start === 'session') {
-			try {
-				seen = !!sessionStorage.getItem('avs-start');
-				sessionStorage.setItem('avs-start', '1');
-			} catch (err) {}
+	/* --------------------------------------------------------- first visit */
+
+	/** The visible place the menu comes from: the search field, or the menu button on small screens. */
+	function source() {
+		var field = bar && bar.querySelector('.avtp-side > .avtp-search');
+		return field && field.offsetWidth ? field : bar && bar.querySelector('.avtp-apps > summary');
+	}
+	/** A small sign under the search field that says how to open the menu. */
+	function point(from) {
+		var tip = make('div'), at = from.getBoundingClientRect(), touch = window.matchMedia('(hover:none)').matches;
+		tip.id = 'avs-tip';
+		tip.setAttribute('role', 'status');
+		if (touch) {
+			tip.textContent = from.tagName === 'SUMMARY' ? 'Menu and search are here' : 'Tap here for the menu and search';
+		} else {
+			tip.append('Press ', keys(cfg.open), ' to open the menu');
 		}
-		if (!seen) { open(); }
+		document.body.appendChild(tip);
+		var left = Math.max(8, Math.min(at.left, window.innerWidth - tip.offsetWidth - 8));
+		tip.style.left = left + 'px';
+		tip.style.top = at.bottom + 14 + 'px';
+		tip.style.setProperty('--at', Math.min(at.left + Math.min(at.width / 2, 60), window.innerWidth - 24) - left + 'px');
+		from.classList.add('avs-here');
+		function gone() {
+			clearTimeout(wait);
+			tip.remove();
+			from.classList.remove('avs-here');
+			document.removeEventListener('pointerdown', gone, true);
+			document.removeEventListener('keydown', gone, true);
+		}
+		var wait = setTimeout(gone, 6000);
+		document.addEventListener('pointerdown', gone, true);
+		document.addEventListener('keydown', gone, true);
+	}
+	/** Once: the menu grows out of the search field and goes back into it. The page stays usable. */
+	function introduce() {
+		var from = source();
+		if (!from || isOpen()) { return; }
+		if (window.matchMedia('(prefers-reduced-motion:reduce)').matches || !Element.prototype.animate) {
+			point(from);
+			return;
+		}
+		if (!box) { build(); }
+		input.value = '';
+		draw();
+		var top = Math.max(0, bar.getBoundingClientRect().bottom), at = from.getBoundingClientRect();
+		box.style.top = top + 'px';
+		box.setAttribute('aria-hidden', 'true');
+		input.tabIndex = -1;
+		box.hidden = false;
+		var small = {
+			transform: 'translate(' + at.left + 'px,' + (at.top - top) + 'px) scale(' + at.width / window.innerWidth + ',' + at.height / box.offsetHeight + ')',
+			borderRadius: '60px', opacity: 0.35
+		};
+		var full = { transform: 'none', borderRadius: '0px', opacity: 1 };
+		box.style.transformOrigin = '0 0';
+		box.style.animation = 'none';
+		var move = box.animate([small, full], { duration: 650, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' });
+		var wait = setTimeout(end, 650 + 1700), going = false;
+
+		function stop() { // Put everything back at once.
+			clearTimeout(wait);
+			move.onfinish = null;
+			move.cancel();
+			box.hidden = true;
+			box.removeAttribute('aria-hidden');
+			box.style.transformOrigin = box.style.animation = '';
+			input.tabIndex = 0;
+			intro = null;
+			document.removeEventListener('keydown', key, true);
+			window.removeEventListener('wheel', end);
+			window.removeEventListener('touchmove', end);
+		}
+		function end() {
+			if (going) { return; }
+			going = true;
+			clearTimeout(wait);
+			var now = getComputedStyle(box);
+			var here = { transform: now.transform, borderRadius: now.borderRadius, opacity: now.opacity };
+			move.cancel();
+			move = box.animate([here, small], { duration: 600, easing: 'cubic-bezier(.55,0,.6,1)', fill: 'both' });
+			move.onfinish = function () {
+				stop();
+				point(from);
+			};
+		}
+		function key(e) {
+			if (e.key === 'Escape') { end(); }
+		}
+		document.addEventListener('keydown', key, true);
+		window.addEventListener('wheel', end, { passive: true });
+		window.addEventListener('touchmove', end, { passive: true });
+		intro = { stop: stop, end: end };
+	}
+
+	if (cfg.start === 'intro' && bar) {
+		var first = false;
+		try { // Without storage it would come back on every page, so then it isn't shown.
+			first = !localStorage.getItem('avs-intro');
+		} catch (err) {}
+		if (first) {
+			var begin = function () {
+				if (document.hidden) {
+					document.addEventListener('visibilitychange', begin, { once: true });
+					return;
+				}
+				setTimeout(function () {
+					if (box && !box.hidden) { return; } // Already found it.
+					try { localStorage.setItem('avs-intro', '1'); } catch (err) {}
+					introduce();
+				}, 1000);
+			};
+			if (document.readyState === 'complete') { begin(); } else { window.addEventListener('load', begin, { once: true }); }
+		}
 	}
 	window.AstraVitaSearch.open = open;
 	window.AstraVitaSearch.close = close;

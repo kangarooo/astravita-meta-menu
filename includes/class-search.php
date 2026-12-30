@@ -187,7 +187,7 @@ final class AVTP_Search {
 		}
 		return array(
 			'open'     => $settings['open'],
-			'start'    => ! $embed && is_main_site() && is_front_page() && ! is_paged() ? $settings['start'] : 'off',
+			'start'    => ! $embed && is_main_site() ? $settings['start'] : 'off',
 			'sections' => $sections,
 			'icons'    => $icons,
 			'rest'     => esc_url_raw( $embed ? get_rest_url( self::main_id(), 'avtp/v1/search' ) : rest_url( 'avtp/v1/search' ) ),

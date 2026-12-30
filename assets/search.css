@@ -63,6 +63,14 @@
 #avs .avs-none{margin:0;padding:24px 10px;color:var(--muted);text-align:center}
 #avs .avs-foot{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;padding:12px 24px;border-top:1px solid var(--fill);color:var(--muted);font-size:13px}
 #avs .avs-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* First visit: where the menu is */
+#avs-tip{position:fixed;z-index:99999;box-sizing:border-box;max-width:calc(100vw - 16px);padding:11px 16px;border-radius:12px;background:#f0c06a;box-shadow:0 12px 32px rgba(0,0,0,.45);color:#060915;font:700 15px/1.4 "Manrope",system-ui,sans-serif;pointer-events:none;animation:avs-tip .4s cubic-bezier(.22,1,.36,1)}
+#avs-tip::before{content:"";position:absolute;top:-6px;left:var(--at,30px);width:14px;height:14px;margin-left:-7px;border-radius:3px;background:inherit;transform:rotate(45deg)}
+#avs-tip kbd{display:inline-block;margin:0 2px;padding:2px 8px;border:0;border-radius:6px;background:#060915;box-shadow:none;color:#fff;font:700 14px/1.4 "Manrope",system-ui,sans-serif}
+@keyframes avs-tip{from{opacity:0;transform:translateY(-8px)}}
+#avtp-bar .avs-here{box-shadow:0 0 0 2px #f0c06a;animation:avs-here 1.1s ease-in-out 3}
+#avtp-bar .avs-here .avs-hint{background:#f0c06a;color:#060915}
+@keyframes avs-here{50%{box-shadow:0 0 0 7px rgba(240,192,106,.35)}}
 /* Hint in the bar's own search field */
 #avtp-bar .avs-hint{flex:none;padding:3px 7px;border:0;border-radius:6px;background:rgba(190,205,255,.13);box-shadow:none;color:#a3adcf;font:600 12px/1.3 "Manrope",system-ui,sans-serif;white-space:nowrap}
 @media (max-width:1240px){#avtp-bar .avs-hint{display:none}}
