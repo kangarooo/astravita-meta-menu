@@ -61,32 +61,12 @@ final class AVTP_Search {
 
 	/** Links of the AstraVita bar, in the bar's own sections. */
 	private static function bar_sections(): array {
-		if ( ! class_exists( 'AVTP_Bar' ) ) {
-			return array();
-		}
-		$map   = defined( 'AVTP_Bar::SECTIONS' ) ? AVTP_Bar::SECTIONS : array();
-		$about = defined( 'AVTP_Bar::ABOUT' ) ? AVTP_Bar::ABOUT : array();
-		$out   = array_fill_keys( array_keys( $map ), array() );
-		$add   = static function ( array $item ) use ( $about ): array {
-			$icon = (string) ( $item['icon'] ?? 'star' );
-			return self::row( (string) $item['label'], (string) $item['url'], $icon, (string) ( ( $item['about'] ?? '' ) ?: ( $about[ $icon ] ?? '' ) ) );
-		};
-		foreach ( AVTP_Bar::items() as $item ) {
-			$link     = ! in_array( (string) $item['url'], array( '', '#' ), true );
-			$children = (array) ( $item['children'] ?? array() );
-			$section  = 'AstraVita';
-			if ( $children ) {
-				$section = (string) $item['label'];
-			} else {
-				foreach ( $map as $name => $icons ) {
-					$section = in_array( $item['icon'], $icons, true ) ? $name : $section;
+		$out = array();
+		foreach ( AVTP_Bar::sections( AVTP_Bar::items() ) as $name => $rows ) {
+			foreach ( $rows as $item ) {
+				if ( ! in_array( (string) $item['url'], array( '', '#' ), true ) ) {
+					$out[ $name ][] = self::row( (string) $item['label'], (string) $item['url'], (string) $item['icon'], (string) $item['about'] );
 				}
-			}
-			if ( $link ) {
-				$out[ $section ][] = $add( $item );
-			}
-			foreach ( $children as $child ) {
-				$out[ $section ][] = $add( $child );
 			}
 		}
 		return $out;
@@ -99,11 +79,9 @@ final class AVTP_Search {
 		$create = array();
 		$you    = array();
 		if ( $user ) {
-			if ( $bp && bp_is_active( 'activity' ) && function_exists( 'bp_get_activity_directory_permalink' ) ) {
-				$create[] = self::row( 'Write a post', bp_get_activity_directory_permalink(), 'post', '', 'post', 'post' );
-			}
-			if ( $bp && bp_is_active( 'groups' ) && function_exists( 'bp_groups_get_create_url' ) && bp_user_can_create_groups() ) {
-				$create[] = self::row( 'Create a group', bp_groups_get_create_url(), 'groups', '', 'group', 'group' );
+			foreach ( AVTP_Bar::create_items( AVTP_Bar::items() ) as $item ) {
+				$id       = 'groups' === $item['icon'] ? 'group' : ( 'post' === $item['icon'] ? 'post' : 'new-' . $item['icon'] );
+				$create[] = self::row( 'New ' . lcfirst( $item['label'] ), $item['url'], $item['icon'], '', $id, $id );
 			}
 			if ( function_exists( 'bp_members_get_user_url' ) ) {
 				$profile = trailingslashit( bp_members_get_user_url( $user ) );

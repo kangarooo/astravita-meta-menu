@@ -9,7 +9,8 @@ defined( 'ABSPATH' ) || exit;
  * - Shown on every site of the network, on wp-signup.php and on wp-login.php.
  *   Network-activated, so member site owners cannot remove it.
  * - Links: the main site's menu in location "AstraVita bar" (Appearance → Menus).
- *   The first six are icon tabs in the centre; all of them are in the menu grid.
+ *   Six are icon tabs in the centre: links with the CSS class "tab" first, then by
+ *   TAB_ORDER. All of them are in the menu grid, by section.
  *   Sub-items of a link become a section of the grid. Icon = CSS class on the menu
  *   item, e.g. "icon-theatre"; the text under a name = the item's Description.
  *   Without a menu: BuddyPress activity / members / groups and the pages theatre,
@@ -28,13 +29,17 @@ final class AVTP_Bar {
 	/** How many links are icon tabs in the centre; the rest are only in the menu grid. */
 	const TABS = 6;
 
-	/** Sections of the menu grid, by icon. */
+	/** Sections of the menu grid, by icon; also the order inside a section. */
 	const SECTIONS = array(
-		'People'     => array( 'home', 'activity', 'members', 'groups', 'links' ),
-		'Life Game'  => array( 'theatre', 'events', 'learn', 'votes' ),
-		'Market'     => array( 'shop' ),
-		'AstraVita'  => array(),
+		'People'          => array( 'home', 'activity', 'members', 'groups', 'pages', 'links', 'talents', 'meetzy' ),
+		'Life Game'       => array( 'medals', 'votes', 'contests', 'events', 'theatre', 'learn' ),
+		'Market and help' => array( 'market', 'shop', 'needs', 'todo' ),
+		'You'             => array( 'site' ),
+		'AstraVita'       => array( 'projects', 'about', 'contact', 'join' ),
 	);
+
+	/** Which links become tabs first, by icon. A menu item with the CSS class "tab" comes before all of them. */
+	const TAB_ORDER = array( 'activity', 'members', 'groups', 'market', 'events', 'votes', 'medals', 'needs', 'theatre', 'shop', 'learn', 'contests', 'talents', 'pages', 'links', 'todo', 'meetzy' );
 
 	/** Text under a link's name in the grid, when the menu item has no Description. */
 	const ABOUT = array(
@@ -42,16 +47,25 @@ final class AVTP_Bar {
 		'activity' => 'See what members are posting',
 		'members'  => 'Find people and make friends',
 		'groups'   => 'Join people with the same interests',
-		'theatre'  => 'Watch stories one by one',
-		'events'   => 'Find something to go to',
-		'learn'    => 'Learn something new',
-		'votes'    => 'Vote and nominate people',
-		'shop'     => 'Buy from the AstraVita shop',
-		'projects' => 'See what AstraVita is building',
-		'contact'  => 'Write to the team',
-		'about'    => 'What AstraVita is',
-		'join'     => 'Help build the network',
+		'pages'    => 'Groups, parties, NGOs and businesses',
 		'links'    => 'One page with all your links',
+		'talents'  => 'People for films, photos and stage',
+		'meetzy'   => 'Meet people through short games',
+		'medals'   => 'Do quests and collect medals',
+		'votes'    => 'Polls, surveys and nominations',
+		'contests' => 'Enter a contest or pick a winner',
+		'events'   => 'Find something to go to',
+		'theatre'  => 'Watch stories scene by scene',
+		'learn'    => 'Learn something new',
+		'market'   => 'Buy, sell and rent',
+		'shop'     => 'Buy from the AstraVita shop',
+		'needs'    => 'Ask for help or offer it',
+		'todo'     => 'Your projects and to-do lists',
+		'site'     => 'Choose what your address shows',
+		'projects' => 'See what AstraVita is building',
+		'about'    => 'What AstraVita is',
+		'contact'  => 'Write to the team',
+		'join'     => 'Help build the network',
 	);
 
 	/** 24×24 stroke icons. */
@@ -75,6 +89,14 @@ final class AVTP_Bar {
 		'about'    => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
 		'join'     => '<path d="M12 20s-8-4.9-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.1 12 20 12 20z"/>',
 		'links'    => '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.3-1.3"/>',
+		'pages'    => '<path d="M5 21V4h10l4 4v13z"/><path d="M15 4v4h4M8.5 12h7M8.5 16h5"/>',
+		'talents'  => '<circle cx="10" cy="7.5" r="3.5"/><path d="M3 20c.8-3.8 3.6-5.8 7-5.8 1 0 2 .2 2.9.5"/><path d="M17.5 12.5l1.2 2.7 2.9.3-2.2 1.9.7 2.9-2.6-1.5-2.5 1.5.6-2.9-2.2-1.9 2.9-.3z"/>',
+		'meetzy'   => '<path d="M8.5 15.5S3 12.2 3 8.3A2.9 2.9 0 0 1 8.5 7 2.9 2.9 0 0 1 14 8.3c0 3.9-5.5 7.2-5.5 7.2z"/><path d="M16.5 11.2a2.3 2.3 0 0 1 4.5 1c0 3.3-4.7 6.3-4.7 6.3s-1.7-1.1-3-2.7"/>',
+		'medals'   => '<circle cx="12" cy="15" r="5.5"/><path d="M8.5 10.5L5 3h5l2 4 2-4h5l-3.5 7.5"/><path d="M12 12.8l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z"/>',
+		'contests' => '<path d="M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H3.5c0 3 1.3 4.7 3.7 5M17 5h3.5c0 3-1.3 4.7-3.7 5M12 15v3M8 21h8M9.5 21c0-2 1-3 2.5-3s2.5 1 2.5 3"/>',
+		'market'   => '<path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 20v-5h4v5"/>',
+		'needs'    => '<path d="M12 10.5S7.5 8 7.5 5.2A2.3 2.3 0 0 1 12 4.3a2.3 2.3 0 0 1 4.5.9C16.5 8 12 10.5 12 10.5z"/><path d="M3 14h4l3 1.5h3.5a1.5 1.5 0 0 1 0 3H10"/><path d="M14.5 17l4.5-2.5a1.5 1.5 0 0 1 1.5 2.6L14 21H7l-4-1.5"/>',
+		'todo'     => '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2.5h6v3H9zM8 11l1.5 1.5L12 10M8 16.5L9.5 18l2.5-2.5M14.5 11.5H17M14.5 17H17"/>',
 		'back'     => '<path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>',
 		'full'     => '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
 		'grid'     => '<g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/></g>',
@@ -139,8 +161,17 @@ final class AVTP_Bar {
 			'volunteer'    => 'join',
 			'store'        => 'shop',
 			'theater'      => 'theatre',
+			'listings'     => 'market',
+			'classifieds'  => 'market',
+			'quests'       => 'medals',
+			'contest'      => 'contests',
+			'to-do'        => 'todo',
 		);
+		$slug  = (string) preg_replace( '/-\d+$/', '', $slug ); // "links-2" is still "links".
 		$slug  = $other[ $slug ] ?? $slug;
+		if ( str_ends_with( $path, '/my-site' ) || str_contains( $url, 'page=avsn-my-site' ) ) {
+			$slug = 'site';
+		}
 		return isset( self::ICONS[ $slug ] ) ? $slug : 'star';
 	}
 
@@ -216,7 +247,7 @@ final class AVTP_Bar {
 						$icon = substr( $class, 5 );
 					}
 				}
-				$link   = array( 'label' => $item->title, 'url' => $item->url, 'icon' => $icon, 'about' => trim( wp_strip_all_tags( (string) $item->description ) ) );
+				$link   = array( 'label' => $item->title, 'url' => $item->url, 'icon' => $icon, 'about' => trim( wp_strip_all_tags( (string) $item->description ) ), 'tab' => in_array( 'tab', (array) $item->classes, true ) );
 				$parent = (int) $item->menu_item_parent;
 				if ( $parent && isset( $tops[ $parent ] ) ) {
 					$tops[ $item->ID ] = $tops[ $parent ];
@@ -258,7 +289,56 @@ final class AVTP_Bar {
 		if ( $switched ) {
 			restore_current_blog();
 		}
-		return (array) apply_filters( 'avtp_bar_items', $items );
+		return self::tidy( (array) apply_filters( 'avtp_bar_items', $items ) );
+	}
+
+	/**
+	 * WordPress adds every new page to the menu by itself. So here: no links to log in or
+	 * register (the bar has buttons for that), no second copy of the same page ("links-2"
+	 * beside "links"), and an icon for links that came without one.
+	 */
+	private static function tidy( array $items ): array {
+		$parts = static function ( array $item ): array {
+			$path = trim( (string) wp_parse_url( (string) ( $item['url'] ?? '' ), PHP_URL_PATH ), '/' );
+			return array( strtolower( trim( (string) ( $item['label'] ?? '' ) ) ) . '|' . preg_replace( '/-\d+$/', '', $path ), $path );
+		};
+		$have  = array();
+		$walk  = static function ( array $list ) use ( &$walk, &$have, $parts ): array {
+			$out = array();
+			foreach ( $list as $item ) {
+				if ( ! is_array( $item ) || ! isset( $item['label'], $item['url'] ) ) {
+					continue;
+				}
+				list( $key, $path ) = $parts( $item );
+				if ( preg_match( '~(^|/)(wp-login\.php|wp-signup\.php|register|activate)(-\d+)?$~', $path ) ) {
+					continue;
+				}
+				if ( '' !== $path && isset( $have[ $key ] ) && $have[ $key ] !== $path ) {
+					continue; // The shorter address was found first, see below.
+				}
+				if ( 'star' === ( $item['icon'] ?? 'star' ) ) {
+					$item['icon'] = self::icon_for( (string) $item['url'] );
+				}
+				if ( ! empty( $item['children'] ) ) {
+					$item['children'] = $walk( (array) $item['children'] );
+				}
+				$out[] = $item;
+			}
+			return $out;
+		};
+		$note = static function ( array $list ) use ( &$note, &$have, $parts ): void {
+			foreach ( $list as $item ) {
+				if ( is_array( $item ) ) {
+					list( $key, $path ) = $parts( $item );
+					if ( ! isset( $have[ $key ] ) || strlen( $path ) < strlen( $have[ $key ] ) ) {
+						$have[ $key ] = $path;
+					}
+					$note( (array) ( $item['children'] ?? array() ) );
+				}
+			}
+		};
+		$note( $items );
+		return $walk( $items );
 	}
 
 	/* -------------------------------------------------------------- counts */
@@ -413,27 +493,57 @@ final class AVTP_Bar {
 		);
 	}
 
-	/** Links of the menu grid by section: a link with sub-items is its own section. */
-	private static function sections( array $items ): array {
+	/** Links by section, for the menu grid and the Ctrl+K menu. A link with sub-items is its own section. */
+	public static function sections( array $items ): array {
 		$out = array_fill_keys( array_keys( self::SECTIONS ), array() );
-		foreach ( $items as $i => $item ) {
-			$item['exact'] = 0 === $i;
-			$children      = (array) ( $item['children'] ?? array() );
+		foreach ( $items as $item ) {
+			$children = (array) ( $item['children'] ?? array() );
 			if ( $children ) {
 				$name         = (string) $item['label'];
 				$own          = in_array( (string) $item['url'], array( '', '#' ), true ) ? array() : array( $item );
 				$out[ $name ] = array_merge( $out[ $name ] ?? array(), $own, $children );
 				continue;
 			}
-			$section = 'AstraVita';
-			foreach ( self::SECTIONS as $name => $icons ) {
-				if ( in_array( $item['icon'], $icons, true ) ) {
-					$section = $name;
+			$section = (string) ( $item['section'] ?? '' );
+			if ( '' === $section ) {
+				$section = 'AstraVita';
+				foreach ( self::SECTIONS as $name => $icons ) {
+					if ( in_array( $item['icon'], $icons, true ) ) {
+						$section = $name;
+					}
 				}
 			}
 			$out[ $section ][] = $item;
 		}
+		foreach ( self::SECTIONS as $name => $icons ) {
+			$place = array_flip( $icons );
+			usort( $out[ $name ], static fn( $x, $y ) => ( $place[ $x['icon'] ] ?? 99 ) <=> ( $place[ $y['icon'] ] ?? 99 ) );
+		}
+		foreach ( $out as $name => $rows ) {
+			foreach ( $rows as $i => $item ) {
+				$out[ $name ][ $i ]['about'] = (string) ( ( $item['about'] ?? '' ) ?: ( self::ABOUT[ $item['icon'] ] ?? '' ) );
+			}
+		}
 		return array_filter( $out );
+	}
+
+	/** The links for the tabs in the centre. */
+	private static function tabs( array $items ): array {
+		$items = array_values( array_filter( $items, static fn( $i ) => ! in_array( (string) $i['url'], array( '', '#' ), true ) ) );
+		$place = array_flip( self::TAB_ORDER );
+		$rank  = static function ( array $i ) use ( $place ): int {
+			if ( ! empty( $i['tab'] ) ) {
+				return -1;
+			}
+			// Unknown links before About and Contact; the start page is the logo.
+			return $place[ $i['icon'] ] ?? ( 'home' === $i['icon'] ? 99 : ( in_array( $i['icon'], self::SECTIONS['AstraVita'], true ) ? 60 : 50 ) );
+		};
+		usort( $items, static fn( $x, $y ) => $rank( $x ) <=> $rank( $y ) ); // Equal ones keep the order of the menu.
+		return array_slice( $items, 0, self::TABS );
+	}
+
+	private static function is_home( string $url ): bool {
+		return untrailingslashit( $url ) === untrailingslashit( self::main_url() );
 	}
 
 	public static function render(): void {
@@ -443,17 +553,12 @@ final class AVTP_Bar {
 		$kid   = self::is_kid();
 		$items = array_values( self::items() );
 		$tabs  = '';
-		$shown = 0;
-		foreach ( $items as $i => $item ) {
-			$url = (string) $item['url'];
-			if ( $shown >= self::TABS || '' === $url || '#' === $url ) {
-				continue;
-			}
-			++$shown;
+		foreach ( self::tabs( $items ) as $item ) {
+			$url   = (string) $item['url'];
 			$tabs .= sprintf(
 				'<a href="%s"%s>%s<span class="avtp-tip">%s</span></a>',
 				esc_url( $url ),
-				self::is_current( $url, 0 === $i && ! $kid ) ? ' class="is-active" aria-current="page"' : '',
+				self::is_current( $url, self::is_home( $url ) ) ? ' class="is-active" aria-current="page"' : '',
 				self::icon( (string) $item['icon'] ),
 				esc_html( $item['label'] )
 			);
@@ -486,39 +591,57 @@ final class AVTP_Bar {
 		);
 	}
 
-	/** Things a member can make, for the "Create" side of the menu grid. */
-	private static function create_links( int $user_id ): string {
-		$html = '';
+	/**
+	 * Things this member can make, for the menu grid and Ctrl+K. Modules add theirs to their
+	 * link: 'create' => array( 'label' => 'Listing', 'url' => '…' ).
+	 *
+	 * @return list<array{label:string,url:string,icon:string}>
+	 */
+	public static function create_items( array $items ): array {
+		if ( ! is_user_logged_in() || self::is_kid() ) {
+			return array();
+		}
+		$out = array();
 		if ( function_exists( 'bp_is_active' ) ) {
 			if ( bp_is_active( 'activity' ) && function_exists( 'bp_get_activity_directory_permalink' ) ) {
-				$html .= self::row( bp_get_activity_directory_permalink(), 'post', 'Post' );
+				$out[] = array( 'label' => 'Post', 'url' => bp_get_activity_directory_permalink(), 'icon' => 'post' );
 			}
 			if ( bp_is_active( 'groups' ) && function_exists( 'bp_user_can_create_groups' ) && bp_user_can_create_groups() ) {
-				$html .= self::row( function_exists( 'bp_groups_get_create_url' ) ? bp_groups_get_create_url() : trailingslashit( self::groups_url() ) . 'create/', 'groups', 'Group' );
+				$out[] = array( 'label' => 'Group', 'url' => function_exists( 'bp_groups_get_create_url' ) ? bp_groups_get_create_url() : trailingslashit( self::groups_url() ) . 'create/', 'icon' => 'groups' );
 			}
 		}
-		if ( is_multisite() && class_exists( 'AVID_Multisite' ) && ! AVID_Multisite::own_site_id( $user_id ) && AVID_Multisite::may_create_site( $user_id ) ) {
-			$html .= AVID_Multisite::create_site_form(); // Escaped in create_site_form().
+		foreach ( self::sections( $items ) as $rows ) {
+			foreach ( $rows as $item ) {
+				if ( ! empty( $item['create']['label'] ) && ! empty( $item['create']['url'] ) ) {
+					$out[] = array( 'label' => (string) $item['create']['label'], 'url' => (string) $item['create']['url'], 'icon' => (string) $item['icon'] );
+				}
+			}
 		}
-		return $html;
+		return $out;
 	}
 
 	private static function render_grid( bool $kid, array $items ): void {
 		$links = '';
 		foreach ( self::sections( $items ) as $name => $rows ) {
-			$links .= '<section><h3>' . esc_html( $name ) . '</h3>';
+			$links .= sprintf( '<section class="avtp-sec avtp-sec--%s"><h3>%s</h3>', esc_attr( sanitize_title( $name ) ), esc_html( $name ) );
 			foreach ( $rows as $item ) {
 				$url    = (string) $item['url'];
-				$about  = (string) ( $item['about'] ?? '' );
-				$links .= self::row( $url, (string) $item['icon'], (string) $item['label'], '' !== $about ? $about : ( self::ABOUT[ $item['icon'] ] ?? '' ), self::is_current( $url, ! $kid && ! empty( $item['exact'] ) ) );
+				$links .= self::row( $url, (string) $item['icon'], (string) $item['label'], (string) $item['about'], self::is_current( $url, self::is_home( $url ) ) );
 			}
 			$links .= '</section>';
 		}
-		$create = is_user_logged_in() && ! $kid ? self::create_links( get_current_user_id() ) : '';
+		$create = '';
+		foreach ( self::create_items( $items ) as $item ) {
+			$create .= self::row( $item['url'], $item['icon'], $item['label'] );
+		}
+		$user_id = get_current_user_id();
+		if ( $user_id && ! $kid && is_multisite() && class_exists( 'AVID_Multisite' ) && ! AVID_Multisite::own_site_id( $user_id ) && AVID_Multisite::may_create_site( $user_id ) ) {
+			$create .= AVID_Multisite::create_site_form(); // Escaped in create_site_form().
+		}
 		// phpcs:disable WordPress.Security.EscapeOutput -- built from escaped parts.
 		echo '<details class="avtp-drop avtp-apps"><summary class="avtp-round" title="Menu" aria-label="Menu">' . self::icon( 'grid' ) . '</summary>';
 		echo '<div class="avtp-menu"><h2>Menu</h2>' . ( $kid ? '' : self::search_form() );
-		echo '<div class="avtp-cols"><div class="avtp-card avtp-links">' . $links . '</div>';
+		echo '<div class="avtp-cols"><div class="avtp-links">' . $links . '</div>';
 		echo '' !== $create ? '<div class="avtp-card avtp-create"><h3>Create</h3>' . $create . '</div>' : '';
 		echo '</div></div></details>';
 		// phpcs:enable

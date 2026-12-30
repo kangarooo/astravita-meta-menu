@@ -21,7 +21,11 @@ Network Admin → Plugins → upload → **Network Activate**. Site owners canno
 ## Menu
 
 On the main site: **Appearance → Menus**, location **"AstraVita bar"**. The same menu is used on every site.
-Links get an icon from their address (`/members/`, `/votes/`, `/about/` …). The first six are tabs; all of them are in the menu grid.
+Links get an icon from their address (`/members/`, `/votes/`, `/about/` …). Six are tabs: Activity, Members, Market, Events, Votes and Medals come first (`TAB_ORDER` in `class-bar.php`). To choose a tab yourself, give the menu item the CSS class `tab`. All links are in the menu grid, by section.
+
+WordPress adds every new page to the menu by itself, so the bar leaves out links to log in or register (there are buttons for that) and second copies such as `/links-2/` beside `/links/`.
+
+With [AstraVita Hub](https://github.com/kangarooo/astravita.pro-hub) on, the modules' links get their icon and text from the Hub, and what a member can make there is shown under **Create** and in Ctrl+K. Another plugin can add to a link in the filter `avtp_bar_items`: `'section' => 'People'` and `'create' => array( 'label' => 'Listing', 'url' => '…' )`.
 
 - **Sections:** put links under another link (sub-items) and that link's name becomes a section of the grid. Links without sub-items go to a section by their icon.
 - **Text under a name:** the menu item's *Description* (switch it on in Screen Options). Known icons have a default text.
