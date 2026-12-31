@@ -32,14 +32,14 @@ final class AVTP_Bar {
 	/** Sections of the menu grid, by icon; also the order inside a section. */
 	const SECTIONS = array(
 		'People'          => array( 'home', 'activity', 'members', 'groups', 'pages', 'links', 'talents', 'meetzy' ),
-		'Life Game'       => array( 'medals', 'votes', 'contests', 'events', 'theatre', 'learn' ),
-		'Market and help' => array( 'market', 'shop', 'needs', 'todo' ),
+		'Life Game'       => array( 'projects', 'medals', 'votes', 'contests', 'events', 'theatre', 'learn' ),
+		'Market and help' => array( 'market', 'shop', 'needs' ),
 		'You'             => array( 'site' ),
-		'AstraVita'       => array( 'projects', 'about', 'contact', 'join' ),
+		'AstraVita'       => array( 'about', 'contact', 'join' ),
 	);
 
 	/** Which links become tabs first, by icon. A menu item with the CSS class "tab" comes before all of them. */
-	const TAB_ORDER = array( 'activity', 'members', 'groups', 'market', 'events', 'votes', 'medals', 'needs', 'theatre', 'shop', 'learn', 'contests', 'talents', 'pages', 'links', 'todo', 'meetzy' );
+	const TAB_ORDER = array( 'activity', 'members', 'groups', 'market', 'events', 'votes', 'medals', 'projects', 'needs', 'theatre', 'shop', 'learn', 'contests', 'talents', 'pages', 'links', 'meetzy' );
 
 	/** Text under a link's name in the grid, when the menu item has no Description. */
 	const ABOUT = array(
@@ -60,9 +60,8 @@ final class AVTP_Bar {
 		'market'   => 'Buy, sell and rent',
 		'shop'     => 'Buy from the AstraVita shop',
 		'needs'    => 'Ask for help or offer it',
-		'todo'     => 'Your projects and to-do lists',
 		'site'     => 'Choose what your address shows',
-		'projects' => 'See what AstraVita is building',
+		'projects' => 'Your ideas and to-dos, and public projects',
 		'about'    => 'What AstraVita is',
 		'contact'  => 'Write to the team',
 		'join'     => 'Help build the network',
@@ -96,7 +95,6 @@ final class AVTP_Bar {
 		'contests' => '<path d="M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H3.5c0 3 1.3 4.7 3.7 5M17 5h3.5c0 3-1.3 4.7-3.7 5M12 15v3M8 21h8M9.5 21c0-2 1-3 2.5-3s2.5 1 2.5 3"/>',
 		'market'   => '<path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 20v-5h4v5"/>',
 		'needs'    => '<path d="M12 10.5S7.5 8 7.5 5.2A2.3 2.3 0 0 1 12 4.3a2.3 2.3 0 0 1 4.5.9C16.5 8 12 10.5 12 10.5z"/><path d="M3 14h4l3 1.5h3.5a1.5 1.5 0 0 1 0 3H10"/><path d="M14.5 17l4.5-2.5a1.5 1.5 0 0 1 1.5 2.6L14 21H7l-4-1.5"/>',
-		'todo'     => '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2.5h6v3H9zM8 11l1.5 1.5L12 10M8 16.5L9.5 18l2.5-2.5M14.5 11.5H17M14.5 17H17"/>',
 		'back'     => '<path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>',
 		'full'     => '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
 		'grid'     => '<g fill="currentColor" stroke="none"><circle cx="5" cy="5" r="2.2"/><circle cx="12" cy="5" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="12" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/></g>',
@@ -166,7 +164,8 @@ final class AVTP_Bar {
 			'classifieds'  => 'market',
 			'quests'       => 'medals',
 			'contest'      => 'contests',
-			'to-do'        => 'todo',
+			'to-do'        => 'projects',
+			'todo'         => 'projects',
 		);
 		$slug  = (string) preg_replace( '/-\d+$/', '', $slug ); // "links-2" is still "links".
 		$slug  = $other[ $slug ] ?? $slug;
