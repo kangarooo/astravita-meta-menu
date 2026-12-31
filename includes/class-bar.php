@@ -338,7 +338,20 @@ final class AVTP_Bar {
 			}
 		};
 		$note( $items );
-		return $walk( $items );
+		$out = array();
+		foreach ( $walk( $items ) as $item ) {
+			// WordPress and a plugin both added the same page: one link, with what the plugin says about it.
+			$same = strtolower( trim( (string) $item['label'] ) ) . '|' . untrailingslashit( (string) $item['url'] );
+			if ( isset( $out[ $same ] ) && ! in_array( (string) $item['url'], array( '', '#' ), true ) ) {
+				if ( 'star' === $out[ $same ]['icon'] ) {
+					unset( $out[ $same ]['icon'] );
+				}
+				$out[ $same ] = array_filter( $out[ $same ] ) + $item;
+				continue;
+			}
+			$out[ isset( $out[ $same ] ) ? $same . count( $out ) : $same ] = $item;
+		}
+		return array_values( $out );
 	}
 
 	/* -------------------------------------------------------------- counts */
