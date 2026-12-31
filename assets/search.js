@@ -505,12 +505,18 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		document.addEventListener('pointerdown', gone, true);
 		document.addEventListener('keydown', gone, true);
 	}
+	/** Tells the page that the menu has finished: the front page wall of the theme waits for it. */
+	function introduced() {
+		document.documentElement.dataset.menuIntro = 'done';
+		document.dispatchEvent(new Event('astravita:menu-intro'));
+	}
 	/** Once: the menu grows out of the search field and goes back into it. The page stays usable. */
 	function introduce() {
 		var from = source();
-		if (!from || isOpen()) { return; }
+		if (!from || isOpen()) { introduced(); return; }
 		if (window.matchMedia('(prefers-reduced-motion:reduce)').matches || !Element.prototype.animate) {
 			point(from);
+			introduced();
 			return;
 		}
 		if (!box) { build(); }
@@ -540,6 +546,7 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 			box.style.transformOrigin = box.style.animation = '';
 			input.tabIndex = 0;
 			intro = null;
+			introduced();
 			document.removeEventListener('keydown', key, true);
 			window.removeEventListener('wheel', end);
 			window.removeEventListener('touchmove', end);
@@ -572,13 +579,14 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 			first = !localStorage.getItem('avs-intro');
 		} catch (err) {}
 		if (first) {
+			document.documentElement.dataset.menuIntro = 'wait';
 			var begin = function () {
 				if (document.hidden) {
 					document.addEventListener('visibilitychange', begin, { once: true });
 					return;
 				}
 				setTimeout(function () {
-					if (box && !box.hidden) { return; } // Already found it.
+					if (box && !box.hidden) { introduced(); return; } // Already found it.
 					try { localStorage.setItem('avs-intro', '1'); } catch (err) {}
 					introduce();
 				}, 1000);

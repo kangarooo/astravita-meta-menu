@@ -94,3 +94,7 @@ Where things are kept: the **links** in the main site's database (Appearance →
 - `avtp_bar_items` (array) – change the centre links.
 - REST (not a filter), only for logged-in members: `avtp/v1/counts`, `avtp/v1/panel/messages`, `avtp/v1/panel/notifications` (panels are closed to kids accounts).
 - `avtp_counts_interval` (int, seconds, default 30).
+
+## For the page
+
+When the first-visit introduction of the menu ends, `<html>` gets `data-menu-intro="done"` and the document the event `astravita:menu-intro`. While it is still to come, the value is `wait`. The front page wall of the theme starts after it.
