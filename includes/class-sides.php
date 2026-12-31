@@ -189,9 +189,9 @@ final class AVTP_Sides {
 		// Phones.
 		$foot = array();
 		$flat = array_merge( array(), ...array_values( $all ) );
-		foreach ( $in ? array( 'activity', 'members' ) : array( 'home', 'members' ) as $icon ) {
+		foreach ( $in ? array( 'activity', 'members', 'groups', 'market' ) : array( 'home', 'members', 'activity', 'market' ) as $icon ) {
 			foreach ( $flat as $i ) {
-				if ( $icon === $i['icon'] && count( $foot ) < 2 ) {
+				if ( $icon === $i['icon'] && count( $foot ) < 2 && ! isset( $foot[ $icon ] ) ) { // Two places, so the star stays in the middle.
 					$foot[ $icon ] = '<a href="' . esc_url( $i['url'] ) . '"' . ( AVTP_Bar::is_current( (string) $i['url'], 'home' === $icon ) ? ' aria-current="page"' : '' ) . '>' . AVTP_Bar::icon( $icon ) . '<span>' . esc_html( $i['label'] ) . '</span></a>';
 				}
 			}
