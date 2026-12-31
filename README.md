@@ -98,3 +98,16 @@ Where things are kept: the **links** in the main site's database (Appearance →
 ## For the page
 
 When the first-visit introduction of the menu ends, `<html>` gets `data-menu-intro="done"` and the document the event `astravita:menu-intro`. While it is still to come, the value is `wait`. The front page wall of the theme starts after it.
+
+## 0.8.0: every menu has one job
+| Where | What |
+| --- | --- |
+| Top bar | search, share, messages, notifications, account |
+| Left side | places by section. Opens on hover, or stays open with the pin |
+| Right side | **Today**: what to tick, tasks, friends online, invite |
+| Phone | a bar at the bottom instead of the sides |
+| Star (Auseklis) | eight rays, eight things to start. Click, or press, slide and let go |
+
+The sides are for members, on the main site, from 1101 px. Pinned, hidden and last opened are kept by the browser (`localStorage`), nothing in the database. Themes can use `--avtp-left`, `--avtp-right` and `--avtp-bottom`.
+
+For plugins: filters `astravita_today`, `avtp_wheel`, `avtp_share`, `avtp_show_sides`; see the top of `includes/class-sides.php`. After a tick the page gets the event `astravita:today`.

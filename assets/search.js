@@ -268,6 +268,7 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		var top = make('div', 'avs-top'), field = make('div', 'avs-field');
 		field.innerHTML = cfg.icons.search;
 		input = make('input');
+		input.addEventListener('focus', function () { if (window.avrfReady) { window.avrfReady(); } }); // For "Copy link".
 		input.type = 'search';
 		input.placeholder = addons().reduce(function (text, a) { return a.placeholder || text; }, 'Search or choose where to go');
 		input.autocomplete = 'off';

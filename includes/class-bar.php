@@ -101,6 +101,11 @@ final class AVTP_Bar {
 		'post'     => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
 		'settings' => '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
 		'logout'   => '<path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4M19 12H9"/>',
+		'today'    => '<circle cx="12" cy="12" r="9"/><path d="M8 12.2l2.8 2.8L16.2 9.500"/>',
+		'qr'       => '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2.500v2.500H14zM20 14v2.500M14 20h2.500M19.500 19.500h.5"/>',
+		'ask'      => '<path d="M4 5h16v11H9l-5 4z"/><path d="M10 9a2 2 0 1 1 2.800 1.800c-.5.2-.8.5-.8 1M12 13.700h.01"/>',
+		'share'    => '<circle cx="18" cy="5" r="2.800"/><circle cx="6" cy="12" r="2.800"/><circle cx="18" cy="19" r="2.800"/><path d="M8.500 10.600l7-4.100M8.500 13.400l7 4.100"/>',
+		'pin'      => '<path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/>',
 		'menu'     => '<path d="M4 7h16M4 12h16M4 17h16"/>',
 		'star'     => '<path d="M12 2l2.6 6.8L22 9.3l-5.6 4.6L18 21l-6-3.8L6 21l1.6-7.1L2 9.3l7.4-.5z"/>',
 	);
@@ -125,15 +130,15 @@ final class AVTP_Bar {
 		return ! is_admin() && (bool) apply_filters( 'avtp_show_bar', true );
 	}
 
-	private static function is_kid(): bool {
+	public static function is_kid(): bool {
 		return class_exists( 'AVID_Kids' ) && AVID_Kids::is_kid();
 	}
 
-	private static function main_id(): int {
+	public static function main_id(): int {
 		return is_multisite() ? get_main_site_id() : get_current_blog_id();
 	}
 
-	private static function main_url( string $path = '/' ): string {
+	public static function main_url( string $path = '/' ): string {
 		return get_home_url( self::main_id(), $path );
 	}
 
@@ -196,6 +201,7 @@ final class AVTP_Bar {
 					'counts'   => esc_url_raw( rest_url( 'avtp/v1/counts' ) ),
 					'panel'    => esc_url_raw( rest_url( 'avtp/v1/panel/' ) ),
 					'nonce'    => wp_create_nonce( 'wp_rest' ),
+					'today'    => esc_url_raw( rest_url( 'avtp/v1/today' ) ),
 					'interval' => (int) apply_filters( 'avtp_counts_interval', 30 ) * 1000,
 				)
 			);
@@ -396,7 +402,7 @@ final class AVTP_Bar {
 	}
 
 	/** Plain text for the panels: they are filled with textContent, never with HTML. */
-	private static function plain( string $html, int $words = 24 ): string {
+	public static function plain( string $html, int $words = 24 ): string {
 		return html_entity_decode( wp_trim_words( wp_strip_all_tags( strip_shortcodes( $html ) ), $words, '…' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	}
 
@@ -449,7 +455,7 @@ final class AVTP_Bar {
 
 	/* -------------------------------------------------------------- render */
 
-	private static function profile_url( int $user_id ): string {
+	public static function profile_url( int $user_id ): string {
 		if ( function_exists( 'bp_members_get_user_url' ) ) {
 			return bp_members_get_user_url( $user_id );
 		}
@@ -487,7 +493,7 @@ final class AVTP_Bar {
 	}
 
 	/** Whether a link is the page being shown. The first link (home) only when it matches exactly. */
-	private static function is_current( string $url, bool $exact ): bool {
+	public static function is_current( string $url, bool $exact ): bool {
 		$current = untrailingslashit( (string) strtok( self::current_url(), '?' ) );
 		$url     = untrailingslashit( $url );
 		return $current === $url || ( ! $exact && '' !== $url && str_starts_with( $current . '/', $url . '/' ) );
@@ -555,7 +561,7 @@ final class AVTP_Bar {
 		return array_slice( $items, 0, self::TABS );
 	}
 
-	private static function is_home( string $url ): bool {
+	public static function is_home( string $url ): bool {
 		return untrailingslashit( $url ) === untrailingslashit( self::main_url() );
 	}
 
@@ -591,7 +597,11 @@ final class AVTP_Bar {
 		echo '<div class="avtp-nav">' . $tabs . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
 		echo '<div class="avtp-side avtp-right">';
 		self::render_right( $kid, $items );
-		echo '</div></nav>';
+		echo '</div>';
+		if ( ! $kid && ! self::$embed ) {
+			AVTP_Sides::render( $items );
+		}
+		echo '</nav>';
 	}
 
 	private static function search_form(): string {
@@ -645,7 +655,7 @@ final class AVTP_Bar {
 		}
 		$create = '';
 		foreach ( self::create_items( $items ) as $item ) {
-			$create .= self::row( $item['url'], $item['icon'], $item['label'] );
+			$create .= sprintf( '<a class="avtp-chip" href="%s">%s%s</a>', esc_url( $item['url'] ), self::icon( $item['icon'] ), esc_html( $item['label'] ) );
 		}
 		$user_id = get_current_user_id();
 		if ( $user_id && ! $kid && is_multisite() && class_exists( 'AVID_Multisite' ) && ! AVID_Multisite::own_site_id( $user_id ) && AVID_Multisite::may_create_site( $user_id ) ) {
@@ -654,9 +664,12 @@ final class AVTP_Bar {
 		// phpcs:disable WordPress.Security.EscapeOutput -- built from escaped parts.
 		echo '<details class="avtp-drop avtp-apps"><summary class="avtp-round" title="Menu" aria-label="Menu">' . self::icon( 'grid' ) . '</summary>';
 		echo '<div class="avtp-menu"><h2>Menu</h2>' . ( $kid ? '' : self::search_form() );
-		echo '<div class="avtp-cols"><div class="avtp-links">' . $links . '</div>';
-		echo '' !== $create ? '<div class="avtp-card avtp-create"><h3>Create</h3>' . $create . '</div>' : '';
-		echo '</div></div></details>';
+		echo $kid || self::$embed ? '' : '<label class="avtp-find" hidden>' . self::icon( 'search' ) . '<input type="text" autocomplete="off" placeholder="Find in this menu" aria-label="Find in this menu"></label>';
+		echo '' !== $create ? '<div class="avtp-create"><h3>Create</h3>' . $create . '</div>' : '';
+		echo $kid || self::$embed ? '' : '<div class="avtp-create avtp-last" hidden><h3>Last opened</h3></div>';
+		echo '<div class="avtp-links">' . $links . '</div><p class="avtp-note" hidden>Nothing in the menu has this name. Press Enter to search the whole site.</p>';
+		echo AVTP_Sides::may() ? '<label class="avtp-switch"><input type="checkbox" checked data-avtp-sides><span>Side menus on wide screens</span></label>' : '';
+		echo '</div></details>';
 		// phpcs:enable
 	}
 
@@ -681,6 +694,10 @@ final class AVTP_Bar {
 	}
 
 	private static function render_right( bool $kid, array $items ): void {
+		if ( ! $kid && ! self::$embed ) {
+			AVTP_Sides::star_button();
+			AVTP_Sides::share_button();
+		}
 		if ( ! is_user_logged_in() ) {
 			self::render_grid( $kid, $items );
 			$smart_id = self::smart_id_icon();
@@ -701,6 +718,7 @@ final class AVTP_Bar {
 		$links   = '';
 
 		if ( ! $kid ) {
+			AVTP_Sides::today_button();
 			self::render_grid( $kid, $items );
 			$counts = self::counts( $user_id );
 			if ( $counts['messages'] >= 0 ) {
