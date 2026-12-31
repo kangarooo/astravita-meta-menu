@@ -190,7 +190,8 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 			if (say) { say.textContent = text; }
 		};
 		if (!navigator.clipboard) { done('Copying is blocked in this browser'); return; }
-		navigator.clipboard.writeText(location.href).then(function () { done('Link copied'); }, function () { done('Copying is blocked in this browser'); });
+		var url = window.avrfLink ? window.avrfLink(location.href, 'copy', document.title) : location.href; // AstraVita Referral: a new link for each share.
+		navigator.clipboard.writeText(url).then(function () { done('Link copied'); }, function () { done('Copying is blocked in this browser'); });
 	}
 
 	function ask() {
