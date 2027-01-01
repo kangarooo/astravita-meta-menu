@@ -147,6 +147,8 @@ final class AVTP_Bar {
 		add_action( 'login_footer', array( __CLASS__, 'render' ), 99 );
 		add_action( 'rest_api_init', array( __CLASS__, 'rest' ) );
 		// WordPress's own grey bar says everything of this bar once more: search, notifications, account. What only it has, the admin pages and "Edit", is in the account menu here.
+		add_action( 'wp_ajax_avtp_who', array( __CLASS__, 'who' ) );
+		add_action( 'wp_ajax_nopriv_avtp_who', array( __CLASS__, 'who' ) );
 		add_filter( 'show_admin_bar', static fn( $show ) => $show && ( ! self::active() || (bool) apply_filters( 'avtp_keep_admin_bar', false ) ), 9999 );
 	}
 
@@ -227,6 +229,9 @@ final class AVTP_Bar {
 		}
 		wp_enqueue_style( 'avtp-bar', AVTP_URL . 'assets/bar.css', array(), AVTP_VERSION );
 		wp_enqueue_script( 'avtp-bar', AVTP_URL . 'assets/bar.js', array(), AVTP_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
+		if ( ! is_user_logged_in() && is_main_site() ) { // See who() and the end of bar.js.
+			wp_localize_script( 'avtp-bar', 'AVTPWHO', array( 'url' => admin_url( 'admin-ajax.php?action=avtp_who' ) ) );
+		}
 		if ( ! self::is_kid() ) {
 			wp_enqueue_script( 'avtp-deep', AVTP_URL . 'assets/deep.js', array( 'avtp-bar' ), AVTP_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
 		}
@@ -246,6 +251,12 @@ final class AVTP_Bar {
 				)
 			);
 		}
+	}
+
+	/** "Am I logged in?" A page from a cache cannot know it. Answers only yes or no. */
+	public static function who(): void {
+		nocache_headers();
+		wp_send_json( array( 'in' => is_user_logged_in() ) );
 	}
 
 	/** Push the page down by the bar height (plus the admin bar when it shows). */

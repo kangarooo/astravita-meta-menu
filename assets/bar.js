@@ -512,3 +512,19 @@
 		});
 	});
 })();
+
+/* A member who gets the page of a visitor, for example from a cache: ask the server once, and load the right one. Only in a browser where somebody was logged in, so visitors cost nothing. */
+(function () {
+	'use strict';
+	var L = 'avtpMember', T = 'avtp_fresh';
+	try {
+		var u = new URL(location.href), again = u.searchParams.has(T);
+		if (again) { u.searchParams.delete(T); history.replaceState(history.state, '', u); }
+		if (window.AVTP) { localStorage[L] = '1'; return; }
+		if (!window.AVTPWHO || localStorage[L] !== '1' || again) { return; }
+		fetch(AVTPWHO.url, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+			if (d.in) { u.searchParams.set(T, Date.now().toString(36)); location.replace(u); } else if (d.in === false) { localStorage.removeItem(L); }
+		}).catch(function () { /* the page stays as it is */ });
+	} catch (e) { /* no storage */ }
+})();
+

@@ -2,7 +2,7 @@
 The menu: slides in, every link once, the bell, friend requests, the card in the corner.
 python3 tests/menu.py "<wp-cli>" http://127.0.0.1:8899   — only on a throw-away site with BuddyPress and members anna, peter and third (password = name).
 """
-import subprocess, sys
+import re, subprocess, sys
 from playwright.sync_api import sync_playwright
 WP, U = sys.argv[1], sys.argv[2].rstrip('/'); bad = []
 def ok(what, cond, got=''):
@@ -47,6 +47,13 @@ with sync_playwright() as p:
         m = who('anna', w, h); m.goto(U + '/members/'); m.wait_for_timeout(600); ok(f'{w}: nothing sticks out', m.evaluate('document.documentElement.scrollWidth<=innerWidth')); ok(f'{w}: a way to every place', m.locator('.avtp-rail--left').is_visible() or m.locator('.avtp-apps summary').is_visible() or m.locator('.avtp-foot [data-avtp-grid]').is_visible())
     g = who('anna'); g.goto(U + '/needs/'); a = g.locator('.avtp-rail--left .avtp-place').last; ok('the last place: About AstraVita', 'About AstraVita' in a.inner_text()); a.click(); g.wait_for_load_state('load'); ok('it opens the front page', g.locator('.hero').count() == 1 and g.locator('.avtp-rail--left [aria-current]').inner_text().strip().startswith('About'), g.url); g.locator('#avtp-bar a').first.click(); g.wait_for_load_state('load'); ok('and the logo leads back to the feed', g.url.endswith('/activity/'), g.url)
     q = who('anna', 390, 844); q.goto(U + '/needs/'); q.locator('.avtp-foot [data-avtp-grid]').click(); q.wait_for_timeout(500); ok('phone: in the menu too, once', q.locator('.avtp-links .avtp-row', has_text='About').evaluate_all('e=>e.map(x=>x.search)') == ['?welcome'], q.locator('.avtp-links').inner_text())
+    # A member who gets the page of a visitor from a cache
+    c = who('anna'); c.goto(U + '/needs/'); vis = who(); vis.goto(U + '/needs/'); html = vis.content(); asks = []; vis.on('request', lambda r: asks.append(r.url) if 'avtp_who' in r.url else None); vis.reload(); vis.wait_for_timeout(600); ok('a visitor is never asked', not asks, asks)
+    page = [0]
+    def stale(route):
+        page[0] += 1; route.fulfill(body=html, content_type='text/html') if page[0] == 1 else route.continue_()
+    c.route(re.compile(r'/needs/'), stale); c.goto(U + '/needs/'); c.wait_for_timeout(2500); ok('the right page comes by itself, with a clean address', c.locator('.avtp-account').count() == 1 and c.url == U + '/needs/' and page[0] == 2, (c.url, page))
+    c.context.clear_cookies(); c.unroute(re.compile(r'/needs/')); c.goto(U + '/needs/'); c.wait_for_timeout(900); ok('really logged out: stays a visitor', c.locator('.avtp-account').count() == 0 and c.evaluate('localStorage.avtpMember') is None)
     # Settings are mine: Members does not light up. And the list follows the mouse.
     g = who('anna', 1440, 480); on = lambda: g.evaluate("[...document.querySelectorAll('.avtp-rail--left [aria-current]')].map(a=>a.textContent.trim())")
     g.goto(U + '/anna/settings/'); ok('my settings: Members is not lit', not any('Members' in x for x in on()), on()); g.goto(U + '/peter/'); ok('another person: Members is lit', any('Members' in x for x in on()), on())
