@@ -134,6 +134,9 @@
 
 #avtp-bar .avtp-share b{display:none}
 @media (min-width:1101px){#avtp-bar .avtp-share .avtp-round{display:flex;gap:8px;width:auto;padding:0 16px 0 12px;border-radius:999px}#avtp-bar .avtp-share b{display:inline;font-size:15px;font-weight:700}}
+#avtp-bar .avtp-share b{white-space:nowrap}
+#avtp-bar .avtp-round{flex:none}
+@media (max-width:1499px){html:not([data-avtp-sides]) #avtp-bar .avtp-share b span{display:none}}
 @media (max-width:1279px){#avtp-bar .avtp-share b span{display:none}}
 
 /* Side menus. The page gives them room; themes can use --avtp-left, --avtp-right and --avtp-bottom. */
