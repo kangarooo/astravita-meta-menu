@@ -115,7 +115,7 @@ For plugins: filters `astravita_today`, `avtp_wheel`, `avtp_share`, `avtp_show_s
 ## 0.9.0: the look everywhere, menus away, arrows
 - **Look:** the bar takes colours and form from the theme's `assets/css/bar.css`, also on members' sites with another theme and on pages outside WordPress. The choice is the cookie `astravita_look` for the whole domain.
 - **Hide the menus** (Alt M): full screen, with a small sign that says Ctrl K. Remembered in the tab.
-- **Deep thinking** (Alt K): one place at a time. Left and right: the next one. Down or Enter: a level deeper. Up or Esc: a level back. On the page the arrows go from part to part, and the rest goes dark.
+- **Deep thinking** (Alt K): one place at a time. Left and right: the next one. Down or Enter: a level deeper. Up or Esc: a level back. On the page the arrows go from part to part, and the rest goes away. Each part rises out of the depth while small things of the look (stars, petals, stitches, amber, bubbles, pen stars) fly in and frame it: fewer in the light version, none with reduced motion, in Minimal and in Accessible. Sky and decoration never count as a part. Vote pop-ups wait outside.
 - **Arrows in the menus** go to the nearest link in that direction.
 
 ## 0.10.0

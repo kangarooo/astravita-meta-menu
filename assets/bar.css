@@ -302,12 +302,26 @@ html[data-avtp-focus] #avtp-bar .avtp-pill.is-calm:not(:hover,:focus-within){opa
 html[data-avtp-deep] #avtp-bar .avtp-pill [data-deep-only]{display:inline-flex}
 html[data-avtp-deep] #avtp-bar .avtp-pill [data-focus-only]{display:none}
 html[data-avtp-deep] :is(.look-switch,.wall,.avp-float,.a-open){display:none!important}
-.avtp-dim{opacity:.05!important;transition:opacity .35s;pointer-events:none}
-.avtp-now{transition:opacity .35s}
+html[data-avtp-deep] [role=region][style*="2147483000"]{display:none!important}
+html[data-avtp-deep] body{padding-bottom:45vh!important}
+html[data-avtp-deep] #avtp-bar .avtp-pill{inset:auto auto 14px 50%;max-width:calc(100vw - 16px);transform:translateX(-50%)}
+.avtp-dim{opacity:0!important;transition:opacity .18s;pointer-events:none}
+.avtp-burst{position:fixed;inset:0;z-index:2147482000;width:100%;height:100%;pointer-events:none}
+/* Until the first part comes in. Ends by itself, should the script not get that far. */
+html[data-avtp-deep]:not([data-avtp-ready]) main{animation:avtp-hold 3s steps(1)}
+@keyframes avtp-hold{from{opacity:0}}
 
-#avtp-bar .avtp-deep{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--avtp-ink);color:var(--avtp-text);overflow:hidden;touch-action:none}
-#avtp-bar .avtp-deep[open]{display:grid;grid-template-rows:auto 1fr auto}
+#avtp-bar .avtp-deep{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:linear-gradient(var(--avtp-ink),var(--avtp-ink)),var(--avtp-card);color:var(--avtp-text);overflow:hidden;touch-action:none;grid-template-rows:auto 1fr auto}
+#avtp-bar .avtp-deep[open]{display:grid}
 #avtp-bar .avtp-deep::backdrop{background:var(--avtp-ink)}
+/* A place is chosen: the others go, and the page comes through its name */
+#avtp-bar .avtp-deep.is-going :is(.avtp-path,.avtp-keys,.avtp-ring>:not(:focus)){opacity:0;transition:opacity .25s}
+@media (prefers-reduced-motion:no-preference){
+	#avtp-bar .avtp-deep{transition:opacity .42s,scale .42s var(--avtp-ease),overlay .42s allow-discrete,display .42s allow-discrete}
+	#avtp-bar .avtp-deep:not([open]){opacity:0;scale:1.5;pointer-events:none}
+	#avtp-bar .avtp-deep.is-going .avtp-ring>:focus svg{animation:avtp-breathe 1.4s ease-in-out infinite alternate}
+}
+@keyframes avtp-breathe{to{scale:1.14;opacity:.6}}
 #avtp-bar .avtp-path{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:72px;padding:14px 20px}
 #avtp-bar .avtp-path button{min-height:44px;margin:0;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--avtp-muted);font:700 17px/1.2 "Manrope",sans-serif;cursor:pointer}
 #avtp-bar .avtp-path button:hover{background:var(--avtp-fill)}
@@ -326,8 +340,8 @@ html[data-avtp-deep] :is(.look-switch,.wall,.avp-float,.a-open){display:none!imp
 #avtp-bar .avtp-keys button:hover{background:var(--avtp-fill)}
 #avtp-bar .avtp-keys button:disabled{opacity:.35;cursor:default}
 @media (max-width:1100px){#avtp-bar .avtp-hide{display:none}}
-@media (max-width:700px){#avtp-bar .avtp-ways kbd,#avtp-bar .avtp-pill kbd,#avtp-bar .avtp-keys kbd{display:none}html[data-avtp-focus] #avtp-bar .avtp-pill{right:8px;top:8px}}
-@media (prefers-reduced-motion:reduce){#avtp-bar .avtp-ring>*,.avtp-dim,.avtp-now{transition:none}}
+@media (max-width:700px){#avtp-bar .avtp-ways kbd,#avtp-bar .avtp-pill kbd,#avtp-bar .avtp-keys kbd{display:none}html[data-avtp-focus]:not([data-avtp-deep]) #avtp-bar .avtp-pill{right:8px;top:8px}html[data-avtp-deep] #avtp-bar .avtp-pill{width:max-content;bottom:calc(8px + env(safe-area-inset-bottom));gap:0}html[data-avtp-deep] #avtp-bar .avtp-pill button{min-width:36px;justify-content:center;padding:0 7px;font-size:13px;white-space:nowrap}html[data-avtp-deep] #avtp-bar .avtp-pill output{padding:0 2px;font-size:13px}}
+@media (prefers-reduced-motion:reduce){#avtp-bar .avtp-ring>*,.avtp-dim{transition:none}}
 #avtp-bar .avtp-scroll>.avtp-part:first-child{margin-top:0;padding-top:0;border-top:0}
 
 

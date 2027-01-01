@@ -78,6 +78,8 @@
 	document.addEventListener('fullscreenchange', function () {
 		if (was && !document.fullscreenElement && html.hasAttribute('data-avtp-focus')) { focus(false, true); }
 		was = !!document.fullscreenElement;
+		// The browser puts the page in front of everything that was open before the full screen: the menu comes in front again.
+		if (was && dialog && dialog.open) { dialog.close(); dialog.showModal(); place(); }
 	});
 	document.addEventListener('pointermove', function () { if (html.hasAttribute('data-avtp-focus')) { wake(); } }, { passive: true });
 
@@ -189,6 +191,7 @@
 			page(true);
 		} else {
 			tab.set('avtpDeep', 'page');
+			dialog.classList.add('is-going'); // The others go, this one stays until its page is here.
 			location.href = n.url;
 		}
 	}
@@ -210,6 +213,7 @@
 		page(false);
 		if (!html.hasAttribute('data-avtp-focus')) { focus(true); }
 		up = [];
+		dialog.classList.remove('is-going');
 		level = tree();
 		at = Math.max(0, level.findIndex(function (s) { return s.kids.some(function (k) { return k.here; }); }));
 		dialog.showModal();
@@ -218,53 +222,160 @@
 
 	/* -------------------------------------------------- deep: the page */
 
-	var parts = [], part = 0;
+	var parts = [], part = 0, later = 0;
+	var quiet = matchMedia('(prefers-reduced-motion:reduce)');
+	var OWN = '#avtp-bar,#avs,#avs-tip,#wpadminbar,dialog,script,style,link,template,noscript,.avtp-burst,.page-wait';
+	/** How much may move here: 0 nothing, 1 a fade, 2 a little, 3 everything. */
+	function lively() {
+		var d = html.dataset;
+		if (quiet.matches || d.look === 'access' || d.fx === 'still' || d.aStill === 'on') { return 0; }
+		return d.look === 'minimal' ? 1 : d.fx === 'light' ? 2 : 3;
+	}
+	function kidsOf(el) { return Array.prototype.slice.call(el.children); }
 	function big(el) {
 		var r = el.getBoundingClientRect(), s = getComputedStyle(el);
 		return r.width > 40 && r.height > 20 && s.position !== 'fixed' && s.display !== 'none' && s.visibility !== 'hidden';
 	}
-	/** The page as parts of about one screen. A box is opened up as long as it is much higher than the screen. */
+	/** Sky, petals, borders: seen, but nothing to read or to use. Never a part of its own. */
+	function decor(el) {
+		return el.matches('canvas,[aria-hidden=true]') || (!(el.textContent || '').trim() && !el.matches('img,video,iframe,input,audio,object') && !el.querySelector('img,video,iframe,input,button,select,textarea,audio,object,svg'));
+	}
+	/** The page as parts of about one screen. A box is opened up as long as it is much higher than the screen, or has a side column. */
 	function split(el, deep) {
-		var kids = Array.prototype.filter.call(el.children, big);
-		if (deep > 9 || !kids.length || (el.offsetHeight < innerHeight * 0.9 && deep > 1) || /^(FORM|TABLE|FIGURE|P|UL|OL|DL)$/.test(el.tagName) && el.offsetHeight < innerHeight * 1.6) { return [[el]]; }
+		var kids = kidsOf(el).filter(function (k) { return big(k) && !decor(k); });
+		if (deep > 9 || !kids.length || (deep && getComputedStyle(el).position === 'sticky')) { return [[el]]; }
+		if (el.querySelector('aside') && deep < 6) { return kids.reduce(function (out, k) { return out.concat(split(k, deep + 1)); }, []); }
+		if ((el.offsetHeight < innerHeight * 0.9 && deep > 1) || /^(FORM|TABLE|FIGURE|P|UL|OL|DL|ASIDE)$/.test(el.tagName) && el.offsetHeight < innerHeight * 1.6) { return [[el]]; }
 		return kids.reduce(function (out, k) { return out.concat(k.offsetHeight > innerHeight * 0.9 || kids.length === 1 ? split(k, deep + 1) : [[k]]); }, []);
 	}
 	function cut() {
 		var main = document.querySelector('main') || document.querySelector('#main,#content,.site-main') || document.body;
 		var raw = split(main, 0).filter(function (g) { return !g[0].closest('#avtp-bar,.site-footer,footer,script,style'); });
 		parts = [];
-		var high = 0;
 		raw.forEach(function (g) { // Small ones, such as a title and its text, stay together.
-			var h = g[0].offsetHeight, last = parts[parts.length - 1];
-			if (last && high + h < innerHeight * 0.55 && !/^H[12]$/.test(g[0].tagName)) { last.push(g[0]); high += h; } else { parts.push(g); high = h; }
+			var last = parts[parts.length - 1], from = last && last[0].getBoundingClientRect().top, to = g[0].getBoundingClientRect().bottom;
+			if (last && to > from && to - from < innerHeight * 0.8 && !/^(H[12]|ASIDE)$/.test(g[0].tagName) && last[0].tagName !== 'ASIDE') { last.push(g[0]); } else { parts.push(g); }
 		});
 	}
-	function show(scroll) {
+	function clear() {
 		document.querySelectorAll('.avtp-dim,.avtp-now').forEach(function (el) { el.classList.remove('avtp-dim', 'avtp-now'); });
-		if (!parts.length) { return; }
-		part = Math.max(0, Math.min(parts.length - 1, part));
-		parts.forEach(function (g, i) { g.forEach(function (el) { el.classList.add(i === part ? 'avtp-now' : 'avtp-dim'); }); });
-		where.textContent = (part + 1) + ' of ' + parts.length;
-		if (scroll) {
-			var top = parts[part][0].getBoundingClientRect().top, end = parts[part][parts[part].length - 1].getBoundingClientRect().bottom, room = innerHeight - (end - top);
-			scrollTo({ top: scrollY + top - Math.max(70, room / 2), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+	}
+	/** Everything that is not lit goes. What lies behind the lit part, such as its sky, stays. */
+	function shade(lit) {
+		clear();
+		(function walk(box) {
+			kidsOf(box).forEach(function (el) {
+				if (el.matches(OWN)) { return; }
+				if (lit.indexOf(el) > -1) { el.classList.add('avtp-now'); return; }
+				if (lit.some(function (l) { return el.contains(l); })) { walk(el); return; }
+				if (decor(el) && (!el.offsetHeight || /absolute|fixed/.test(getComputedStyle(el).position))) { return; }
+				el.classList.add('avtp-dim');
+			});
+		})(document.body);
+	}
+	/** The blocks of a part that come in one after the other. */
+	function pieces(el, deep) {
+		var kids = kidsOf(el).filter(function (k) { return big(k) && !decor(k); });
+		if (deep > 4 || !kids.length || el.matches('form,p,ul,ol,table,a,button,figure,article,.card,.avtp-piece')) { return [el]; }
+		if (kids.length > 1 && el.offsetHeight < 140) { return [el]; }
+		return kids.reduce(function (out, k) { return out.concat(pieces(k, deep + 1)); }, []);
+	}
+	/** One small thing of the look: a star, a petal, a stitch, a drop, a bubble, a pen stroke. */
+	var SHAPES = {
+		space: function (c, r) { c.fillStyle = '#ffd98a'; c.beginPath(); for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4, q = i % 2 ? r * 0.28 : r * 1.25; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.fill(); },
+		flowers: function (c, r) { c.fillStyle = '#d6323a'; c.beginPath(); c.moveTo(0, r); c.bezierCurveTo(-r * 1.2, r * 0.1, -r * 0.7, -r, 0, -r * 0.7); c.bezierCurveTo(r * 0.7, -r, r * 1.2, r * 0.1, 0, r); c.fill(); },
+		paper: function (c, r) { c.strokeStyle = '#2b3a78'; c.lineWidth = 1.8; c.lineCap = 'round'; c.beginPath(); for (var i = 0; i < 6; i++) { var a = i * Math.PI * 0.8 - Math.PI / 2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.stroke(); },
+		woven: function (c, r) { c.strokeStyle = '#a3182b'; c.lineWidth = r * 0.42; c.lineCap = 'round'; c.beginPath(); c.moveTo(-r * 0.7, -r * 0.7); c.lineTo(r * 0.7, r * 0.7); c.moveTo(r * 0.7, -r * 0.7); c.lineTo(-r * 0.7, r * 0.7); c.stroke(); },
+		amber: function (c, r) { c.fillStyle = '#e08a14'; c.beginPath(); c.ellipse(0, 0, r, r * 0.74, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,240,200,.75)'; c.beginPath(); c.ellipse(-r * 0.3, -r * 0.28, r * 0.3, r * 0.16, -0.5, 0, 7); c.fill(); },
+		aero: function (c, r) { r *= 1.2; c.fillStyle = 'rgba(120,205,250,.38)'; c.strokeStyle = 'rgba(20,130,205,.85)'; c.lineWidth = 1.4; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-r * 0.3, -r * 0.4, r * 0.34, r * 0.18, -0.6, 0, 7); c.fill(); }
+	};
+	/** They fly in from all over the screen and settle on the edge of the part, which comes out of the depth there. */
+	var burst = null;
+	function gather(box, many) {
+		if (burst) { burst.remove(); }
+		var cv = burst = make('canvas', 'avtp-burst'), c = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight;
+		var draw1 = SHAPES[html.dataset.look] || SHAPES.space, t0 = 0, LONG = 1150;
+		cv.setAttribute('aria-hidden', 'true');
+		var x = Math.max(12, box.left), y = Math.max(12, box.top), w = Math.min(W - 12, box.right) - x, h = Math.min(H - 12, box.bottom) - y, round = 2 * (w + h);
+		if (w < 20 || h < 20) { return; }
+		var bits = Array.from({ length: many }, function (_, i) {
+			var at = (i + Math.random() * 0.7) / many * round, a = Math.random() * 6.283, far = Math.max(W, H) * (0.45 + Math.random() * 0.35);
+			var to = at < w ? [x + at, y] : at < w + h ? [x + w, y + at - w] : at < 2 * w + h ? [x + w - (at - w - h), y + h] : [x, y + h - (at - 2 * w - h)];
+			return { to: to, a: a, far: far, r: 5 + Math.random() * 7, spin: (Math.random() - 0.5) * 7, wait: Math.random() * 0.22 };
+		});
+		document.body.append(cv);
+		requestAnimationFrame(function step(now) {
+			if (!cv.isConnected) { return; }
+			t0 = t0 || now;
+			var t = (now - t0) / LONG;
+			if (t >= 1) { cv.remove(); return; }
+			c.clearRect(0, 0, W, H);
+			bits.forEach(function (b) {
+				var k = Math.max(0, Math.min(1, (t - b.wait) / 0.5)), e = 1 - Math.pow(1 - k, 3), left = (1 - e) * b.far, a = b.a + (1 - e) * 1.5;
+				c.globalAlpha = Math.min(1, k * 4) * (t > 0.72 ? (1 - t) / 0.28 : 1);
+				c.save();
+				c.translate(b.to[0] + Math.cos(a) * left, b.to[1] + Math.sin(a) * left);
+				c.rotate(b.a + (1 - e) * b.spin);
+				draw1(c, b.r);
+				c.restore();
+			});
+			requestAnimationFrame(step);
+		});
+	}
+	function arrive(g, by) {
+		var much = lively();
+		if (!much || !html.animate) { return; }
+		var side = by < 0 ? -1 : by > 0 ? 1 : 0, n = 0;
+		if (much > 1) {
+			var a = g[0].getBoundingClientRect(), z = g[g.length - 1].getBoundingClientRect();
+			gather({ left: Math.min(a.left, z.left), right: Math.max(a.right, z.right), top: a.top, bottom: z.bottom }, much > 2 ? 46 : 16);
 		}
+		g.forEach(function (el) { el.animate({ opacity: [0, 1] }, { duration: 320, easing: 'ease-out' }); });
+		if (much < 2) { return; }
+		g.reduce(function (out, el) { return out.concat(pieces(el, 0)); }, []).forEach(function (el) {
+			var r = el.getBoundingClientRect();
+			if (r.top > innerHeight || r.bottom < 0 || n > 15) { return; }
+			el.animate(
+				[{ opacity: 0, transform: 'perspective(1000px) translate3d(' + side * 90 + 'px,46px,-460px) rotateY(' + side * -16 + 'deg) rotateX(14deg)' }, { opacity: 1, offset: 0.6 }, {}],
+				{ duration: 760, delay: 160 + n++ * 60, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }
+			);
+		});
+	}
+	/** by: where the next part comes from. now: without the moment in which the old one goes. */
+	function show(by, now) {
+		clearTimeout(later);
+		if (!parts.length) { clear(); html.setAttribute('data-avtp-ready', ''); return; }
+		part = Math.max(0, Math.min(parts.length - 1, part));
+		where.textContent = (part + 1) + ' of ' + parts.length;
+		var g = parts[part];
+		if (!now && lively()) { shade([]); }
+		later = setTimeout(function () {
+			if (!html.hasAttribute('data-avtp-deep')) { return; }
+			shade(g);
+			var top = g[0].getBoundingClientRect().top, end = g[g.length - 1].getBoundingClientRect().bottom;
+			scrollTo({ top: scrollY + top - (end - top > innerHeight * 0.96 ? 0 : Math.max(24, (innerHeight - 64 - (end - top)) / 2)), behavior: 'instant' });
+			html.setAttribute('data-avtp-ready', '');
+			if (!now) { arrive(g, by); }
+		}, !now && lively() && html.hasAttribute('data-avtp-ready') ? 190 : 0);
 	}
 	function page(on) {
 		html.toggleAttribute('data-avtp-deep', on);
 		tab.set('avtpDeep', on ? 'page' : '');
-		if (on) { cut(); part = 0; wake(); show(true); } else { parts = []; document.querySelectorAll('.avtp-dim,.avtp-now').forEach(function (el) { el.classList.remove('avtp-dim', 'avtp-now'); }); }
+		clearTimeout(later);
+		if (on) { cut(); part = 0; wake(); show(0); } else { parts = []; clear(); html.removeAttribute('data-avtp-ready'); if (burst) { burst.remove(); } }
 	}
 	function move(by) {
-		var now = parts[part] && parts[part][0];
+		var old = parts[part] && parts[part][0];
 		cut(); // The page may have grown since.
-		var same = parts.findIndex(function (g) { return g.indexOf(now) > -1; });
-		part = (same > -1 ? same : part) + by;
-		show(true);
+		var same = parts.findIndex(function (g) { return g.indexOf(old) > -1; });
+		var next = Math.max(0, Math.min(parts.length - 1, (same > -1 ? same : part) + by));
+		if (next === same) { part = same; return; } // The first or the last one already.
+		part = next;
+		show(by);
 	}
-	document.addEventListener('focusin', function (e) { // Tab into a dark part: that part is lit.
+	document.addEventListener('focusin', function (e) { // Tab into a part that is gone: it is lit.
 		var i = parts.findIndex(function (g) { return g.some(function (el) { return el.contains(e.target); }); });
-		if (i > -1 && i !== part) { part = i; show(true); }
+		if (i > -1 && i !== part) { part = i; show(0, true); }
 	});
 
 	/* --------------------------------------------------------- keys */
@@ -329,8 +440,12 @@
 	bar.querySelectorAll('[data-avtp-focus]').forEach(function (b) { b.addEventListener('click', function () { focus(true); }); });
 	bar.querySelectorAll('[data-avtp-deep]').forEach(function (b) { b.addEventListener('click', map); });
 	if (html.hasAttribute('data-avtp-focus')) { wake(); }
+	window.addEventListener('pageshow', function (e) { if (e.persisted && dialog) { dialog.classList.remove('is-going'); } });
 	/* The theme opened another page without a reload: go on there. */
 	window.addEventListener('astravita:page', function () {
+		html.removeAttribute('data-avtp-ready');
+		clearTimeout(later);
+		parts = [];
 		if (html.hasAttribute('data-avtp-focus')) { wake(); }
 		if (tab.get('avtpDeep') === 'page') { setTimeout(function () { page(true); }, 250); }
 	});
