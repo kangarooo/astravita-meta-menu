@@ -31,11 +31,12 @@ final class AVTP_Bar {
 
 	/** Sections of the menu grid, by icon; also the order inside a section. */
 	const SECTIONS = array(
-		'People'          => array( 'home', 'activity', 'members', 'groups', 'pages', 'links', 'websites', 'talents', 'meetzy' ),
-		'Life Game'       => array( 'projects', 'medals', 'votes', 'contests', 'events', 'theatre', 'learn' ),
-		'Market and help' => array( 'market', 'shop', 'needs' ),
-		'You'             => array( 'site' ),
-		'AstraVita'       => array( 'about', 'contact', 'join' ),
+		'People'           => array( 'home', 'activity', 'members', 'groups', 'pages', 'newpage', 'links', 'websites', 'talents', 'meetzy' ),
+		'Life Game'        => array( 'projects', 'resolutions', 'later', 'medals', 'votes', 'contests', 'events', 'theatre', 'learn' ),
+		'Market and help'  => array( 'market', 'shop', 'needs' ),
+		'Share and invite' => array( 'invite', 'cards', 'ask', 'planner', 'stats' ),
+		'You'              => array( 'site' ),
+		'AstraVita'        => array( 'about', 'contact', 'check', 'printshop', 'join' ),
 	);
 
 	/** Which links become tabs first, by icon. A menu item with the CSS class "tab" comes before all of them. */
@@ -61,6 +62,16 @@ final class AVTP_Bar {
 		'market'   => 'Buy, sell and rent',
 		'shop'     => 'Buy from the AstraVita shop',
 		'needs'    => 'Ask for help or offer it',
+		'newpage'  => 'For yourself, a group or a business',
+		'resolutions' => 'Yours and other people’s',
+		'later'    => 'For things you keep putting off',
+		'invite'   => 'Bring friends and see who joined',
+		'cards'    => 'With your name, picture and code',
+		'ask'      => 'Talk to people with a poll in hand',
+		'planner'  => 'Write now, post to other networks later',
+		'stats'    => 'What people share most',
+		'check'    => 'How to know the official site',
+		'printshop' => 'Print cards for members',
 		'site'     => 'Choose what your address shows',
 		'projects' => 'Your ideas and to-dos, and public projects',
 		'about'    => 'What AstraVita is',
@@ -110,6 +121,15 @@ final class AVTP_Bar {
 		'qr'       => '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2.500v2.500H14zM20 14v2.500M14 20h2.500M19.500 19.500h.5"/>',
 		'ask'      => '<path d="M4 5h16v11H9l-5 4z"/><path d="M10 9a2 2 0 1 1 2.800 1.800c-.5.2-.8.5-.8 1M12 13.700h.01"/>',
 		'share'    => '<circle cx="18" cy="5" r="2.800"/><circle cx="6" cy="12" r="2.800"/><circle cx="18" cy="19" r="2.800"/><path d="M8.500 10.600l7-4.100M8.500 13.400l7 4.100"/>',
+		'newpage'  => '<path d="M5 21V4h10l4 4v4"/><path d="M15 4v4h4M5 21h7M17.5 15v6M14.5 18h6"/>',
+		'resolutions' => '<path d="M5 21V4M5 4.500h13l-3 4 3 4H5"/><path d="M8.500 8.500l1.500 1.500 2.500-3"/>',
+		'later'    => '<path d="M6 3h12M6 21h12M7.500 3c0 5 3.500 6 4.500 9-1 3-4.500 4-4.500 9M16.500 3c0 5-3.500 6-4.500 9 1 3 4.500 4 4.500 9"/>',
+		'invite'   => '<circle cx="10" cy="8" r="3.500"/><path d="M3.500 20c.5-4 3-6 6.500-6 1.300 0 2.500.3 3.500.9M18 14v6M15 17h6"/>',
+		'cards'    => '<rect x="3" y="5.500" width="18" height="13" rx="2"/><circle cx="8.500" cy="10.500" r="1.800"/><path d="M5.800 15.500c.4-1.500 1.400-2.200 2.700-2.200s2.300.7 2.700 2.200M14 10h4M14 13.500h4"/>',
+		'planner'  => '<path d="M20.500 11V6a2 2 0 0 0-2-2h-13a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2H11M3.500 9h17M8 2.500v3M16 2.500v3"/><path d="M14 17l7-3-2.500 7-1.700-2.700z"/>',
+		'stats'    => '<path d="M4 20h16M7 20v-6M12 20V5M17 20V10"/>',
+		'check'    => '<path d="M12 3l7.500 3v5.500c0 4.500-3 7.700-7.500 9.500-4.500-1.800-7.500-5-7.500-9.500V6z"/><path d="M8.700 12l2.300 2.300 4.300-4.600"/>',
+		'printshop' => '<path d="M7 8V3.500h10V8M7 17H4V9.500A1.500 1.500 0 0 1 5.500 8h13A1.500 1.500 0 0 1 20 9.500V17h-3"/><path d="M7 14h10v6.500H7z"/>',
 		'pin'      => '<path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/>',
 		'menu'     => '<path d="M4 7h16M4 12h16M4 17h16"/>',
 		'star'     => '<path d="M12 2l2.6 6.8L22 9.3l-5.6 4.6L18 21l-6-3.8L6 21l1.6-7.1L2 9.3l7.4-.5z"/>',
@@ -177,6 +197,11 @@ final class AVTP_Bar {
 			'listings'     => 'market',
 			'classifieds'  => 'market',
 			'quests'       => 'medals',
+			'create-page'  => 'newpage',
+			'ask-people'   => 'ask',
+			'share'        => 'planner',
+			'share-statistics' => 'stats',
+			'print-shops'  => 'printshop',
 			'contest'      => 'contests',
 			'to-do'        => 'projects',
 			'todo'         => 'projects',
@@ -366,6 +391,9 @@ final class AVTP_Bar {
 				}
 				if ( '' !== $path && isset( $have[ $key ] ) && $have[ $key ] !== $path ) {
 					continue; // The shorter address was found first, see below.
+				}
+				if ( 'share' === $path && 'Share' === $item['label'] ) {
+					$item['label'] = 'Plan posts'; // "Share" is the button for the page you are on.
 				}
 				if ( 'websites' === $path ) {
 					$item['icon'] = 'websites'; // Not the same picture as "Link pages".

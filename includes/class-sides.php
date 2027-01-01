@@ -43,9 +43,9 @@ final class AVTP_Sides {
 	/** The links of the left side, by section, as they are shown there. */
 	private static function left( array $items ): array {
 		$all = AVTP_Bar::sections( $items );
-		unset( $all['AstraVita'] ); // About, contact: in the grid menu.
 		foreach ( $all as $name => $rows ) {
-			$all[ $name ] = array_filter( $rows, static fn( $i ) => 'home' !== $i['icon'] && ! in_array( (string) $i['url'], array( '', '#' ), true ) ); // The logo leads home.
+			// Everything is here, because the grid menu is not shown beside this side. The logo leads home; the end of the page has contact and the rest.
+			$all[ $name ] = array_filter( $rows, static fn( $i ) => ! in_array( $i['icon'], array( 'home', 'about', 'contact', 'check' ), true ) && ! in_array( (string) $i['url'], array( '', '#' ), true ) );
 		}
 		return array_filter( $all );
 	}
@@ -144,7 +144,7 @@ final class AVTP_Sides {
 	public static function share_button(): void {
 		$page = self::shared();
 		if ( is_array( $page ) && ! empty( $page['title'] ) ) {
-			echo '<span class="avtp-share" data-avsp="' . esc_attr( (string) wp_json_encode( $page ) ) . '"><button type="button" class="avtp-round" data-avsp-open="' . ( empty( $page['url'] ) ? 'invite' : 'share' ) . '" title="Share or invite" aria-label="Share or invite" aria-haspopup="dialog">' . AVTP_Bar::icon( 'share' ) . '<b>Share</b></button></span>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
+			echo '<span class="avtp-share" data-avsp="' . esc_attr( (string) wp_json_encode( $page ) ) . '"><button type="button" class="avtp-round" data-avsp-open="' . ( empty( $page['url'] ) ? 'invite' : 'share' ) . '" title="Share or invite" aria-label="Share or invite" aria-haspopup="dialog">' . AVTP_Bar::icon( 'share' ) . '<b>Share<span> or invite</span></b></button></span>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
 		}
 	}
 
@@ -207,16 +207,22 @@ final class AVTP_Sides {
 		if ( self::places() ) {
 			$out .= '<div class="avtp-rail avtp-rail--left" role="group" aria-label="Places"><div class="avtp-scroll">';
 			$n    = 0;
-			foreach ( self::left( $items ) as $name => $rows ) {
+			$left = self::left( $items );
+			$last = $left['AstraVita'] ?? array(); // Stands with "About AstraVita", at the end.
+			unset( $left['AstraVita'] );
+			foreach ( $left as $name => $rows ) {
 				$out .= '<div class="avtp-part avtp-sec--' . esc_attr( sanitize_title( $name ) ) . '" role="group" aria-label="' . esc_attr( $name ) . '">';
 				foreach ( $rows as $i ) {
-					$url = (string) $i['url'];
-					$out .= '<a class="avtp-place" style="--i:' . $n++ . '" data-avtp-icon="' . esc_attr( $i['icon'] ) . '" href="' . esc_url( $url ) . '"' . ( AVTP_Bar::is_current( $url, false ) ? ' aria-current="page"' : '' ) . '><i class="avtp-tile">' . AVTP_Bar::icon( (string) $i['icon'] ) . '<em class="avtp-badge" aria-hidden="true" hidden></em></i><span><b>' . esc_html( $i['label'] ) . '</b><small>' . esc_html( (string) ( $i['about'] ?? '' ) ) . '</small></span></a>';
+					$out .= self::place( $i, $n++ );
 				}
 				$out .= '</div>';
 			}
 			$here = is_front_page();
-			$out .= '<div class="avtp-part avtp-sec--about" role="group" aria-label="AstraVita"><a class="avtp-place" style="--i:' . $n . '" data-avtp-icon="info" href="' . esc_url( AVTP_Bar::welcome() ) . '"' . ( $here ? ' aria-current="page"' : '' ) . '><i class="avtp-tile">' . AVTP_Bar::icon( 'info' ) . '</i><span><b>About AstraVita</b><small>Front page and how to begin</small></span></a></div>';
+			$out .= '<div class="avtp-part avtp-sec--about" role="group" aria-label="AstraVita">';
+			foreach ( $last as $i ) {
+				$out .= self::place( $i, $n++ );
+			}
+			$out .= '<a class="avtp-place" style="--i:' . $n . '" data-avtp-icon="info" href="' . esc_url( AVTP_Bar::welcome() ) . '"' . ( $here ? ' aria-current="page"' : '' ) . '><i class="avtp-tile">' . AVTP_Bar::icon( 'info' ) . '</i><span><b>About AstraVita</b><small>Front page and how to begin</small></span></a></div>';
 			$out .= '</div>' . self::pin( 'avtpPin', 'Keep this menu open' ) . '</div>';
 		}
 		if ( $in ) {
@@ -240,6 +246,12 @@ final class AVTP_Sides {
 			: '<a href="' . esc_url( is_multisite() ? network_site_url( 'wp-signup.php' ) : wp_registration_url() ) . '">' . AVTP_Bar::icon( 'join' ) . '<span>Join</span></a>';
 		$out .= '<button type="button" data-avtp-grid>' . AVTP_Bar::icon( 'grid' ) . '<span>Menu</span></button></div>';
 		echo $out; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
+	}
+
+	/** One line of the left side. */
+	private static function place( array $i, int $n ): string {
+		$url = (string) $i['url'];
+		return '<a class="avtp-place" style="--i:' . $n . '" data-avtp-icon="' . esc_attr( $i['icon'] ) . '" href="' . esc_url( $url ) . '"' . ( AVTP_Bar::is_current( $url, false ) ? ' aria-current="page"' : '' ) . '><i class="avtp-tile">' . AVTP_Bar::icon( (string) $i['icon'] ) . '<em class="avtp-badge" aria-hidden="true" hidden></em></i><span><b>' . esc_html( $i['label'] ) . '</b><small>' . esc_html( (string) ( $i['about'] ?? '' ) ) . '</small></span></a>';
 	}
 
 	private static function pin( string $key, string $label ): string {
