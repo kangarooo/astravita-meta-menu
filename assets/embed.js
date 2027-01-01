@@ -162,6 +162,8 @@ function (config) {
 
 	function start() {
 		var host = document.createElement('astravita-bar');
+		var look = /(?:^|; )astravita_look=([a-z]+)/.exec(document.cookie) || /(?:^|; )astravita_look_from=([a-z]+)/.exec(document.cookie); // Chosen on astravita.pro; a page at name.astravita.pro sees it.
+		if (look) { host.dataset.look = look[1]; }
 		var root = host.attachShadow({ mode: 'open' });
 		root.innerHTML = '<style>' + config.css + '</style>' + config.html + '<div class="avtp-panel" hidden></div>';
 		bar = root.getElementById('avtp-bar');

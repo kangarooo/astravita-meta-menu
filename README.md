@@ -111,3 +111,9 @@ When the first-visit introduction of the menu ends, `<html>` gets `data-menu-int
 The sides are for members, on the main site, from 1101 px. Pinned, hidden and last opened are kept by the browser (`localStorage`), nothing in the database. Themes can use `--avtp-left`, `--avtp-right` and `--avtp-bottom`.
 
 For plugins: filters `astravita_today`, `avtp_wheel`, `avtp_share`, `avtp_show_sides`; see the top of `includes/class-sides.php`. After a tick the page gets the event `astravita:today`.
+
+## 0.9.0: the look everywhere, menus away, arrows
+- **Look:** the bar takes colours and form from the theme's `assets/css/bar.css`, also on members' sites with another theme and on pages outside WordPress. The choice is the cookie `astravita_look` for the whole domain.
+- **Hide the menus** (Alt M): full screen, with a small sign that says Ctrl K. Remembered in the tab.
+- **Deep thinking** (Alt K): one place at a time. Left and right: the next one. Down or Enter: a level deeper. Up or Esc: a level back. On the page the arrows go from part to part, and the rest goes dark.
+- **Arrows in the menus** go to the nearest link in that direction.

@@ -10,6 +10,9 @@ defined( 'ABSPATH' ) || exit;
  * - phones: a bar at the bottom instead of the two sides;
  * - the star (Auseklis): eight rays, eight things to start.
  *
+ * - hidden menus: the page has the whole screen, a small sign says how to get the menu (assets/deep.js);
+ * - deep thinking: the menu and the page one thing at a time, moved with the arrows.
+ *
  * All of it is drawn inside #avtp-bar, so a theme that sets the --avtp-… colours there colours everything.
  * Nothing about it is stored in the database: pinned or hidden sides are remembered by the browser.
  *
@@ -43,6 +46,11 @@ final class AVTP_Sides {
 	}
 
 	public static function early(): void {
+		if ( ! AVTP_Bar::active() || AVTP_Embed::framed() ) {
+			return;
+		}
+		// The look chosen on the main site, on a site with another theme. Hidden menus stay hidden in this tab.
+		echo "<script>(function(d){try{if(!d.dataset.look){var c=document.cookie,m=/(?:^|; )astravita_look=([a-z]+)/.exec(c)||/(?:^|; )astravita_look_from=([a-z]+)/.exec(c);if(m)d.dataset.look=m[1]}" . ( AVTP_Bar::is_kid() ? '' : "var s=sessionStorage;if(s.avtpFocus==='1')d.setAttribute('data-avtp-focus','');if(s.avtpDeep==='page')d.setAttribute('data-avtp-deep','')" ) . "}catch(e){}})(document.documentElement)</script>\n";
 		if ( self::may() ) {
 			echo "<script>try{var d=document.documentElement,l=localStorage;if(l.avtpSides==='off')d.removeAttribute('data-avtp-sides');else{if(l.avtpLeft==='1')d.setAttribute('data-avtp-left','');if(l.avtpRight==='1')d.setAttribute('data-avtp-right','')}}catch(e){}</script>\n";
 		}

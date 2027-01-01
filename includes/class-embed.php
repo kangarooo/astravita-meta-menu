@@ -94,13 +94,16 @@ final class AVTP_Embed {
 		);
 		// "rem" depends on the page around the bar; there it must not change our sizes.
 		$css = (string) preg_replace_callback( '/(\d*\.?\d+)rem\b/', static fn( array $m ): string => round( (float) $m[1] * 16, 2 ) . 'px', $css );
+		// The looks of the theme. In the bar's own tree the look is said on its host element.
+		$look = AVTP_Bar::look_file( true ) ? (string) file_get_contents( AVTP_Bar::look_file( true ) ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions
+		$look = (string) preg_replace( '/html((?:\[data-look=\w+\]|:is\((?:\[data-look=\w+\],?)+\)))/', ':host($1)', $look );
 		// Fonts only load from the page itself, not from inside the bar's own shadow tree.
 		preg_match_all( '/@font-face\s*\{[^}]*\}/', $css, $faces );
 		$config = array(
 			'home'   => get_home_url( is_multisite() ? get_main_site_id() : null, '/' ),
 			'height' => AVTP_Bar::HEIGHT,
 			'fonts'  => implode( '', $faces[0] ),
-			'css'    => str_replace( $faces[0], '', $css ) . (string) file_get_contents( AVTP_DIR . 'assets/search.css' ) . (string) file_get_contents( AVTP_DIR . 'assets/embed.css' ), // phpcs:ignore WordPress.WP.AlternativeFunctions
+			'css'    => str_replace( $faces[0], '', $css ) . (string) file_get_contents( AVTP_DIR . 'assets/search.css' ) . (string) file_get_contents( AVTP_DIR . 'assets/embed.css' ) . $look, // phpcs:ignore WordPress.WP.AlternativeFunctions
 			'html'   => AVTP_Bar::html_for_embed(),
 			'back'   => AVTP_Bar::icon( 'back' ),
 			'full'   => AVTP_Bar::icon( 'full' ),

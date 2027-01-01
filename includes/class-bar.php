@@ -101,6 +101,8 @@ final class AVTP_Bar {
 		'post'     => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
 		'settings' => '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
 		'logout'   => '<path d="M10 4H5v16h5"/><path d="M15 8l4 4-4 4M19 12H9"/>',
+		'wide'     => '<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>',
+		'deep'     => '<circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="5.500"/><circle cx="12" cy="12" r="9.500"/>',
 		'today'    => '<circle cx="12" cy="12" r="9"/><path d="M8 12.2l2.8 2.8L16.2 9.500"/>',
 		'qr'       => '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2.500v2.500H14zM20 14v2.500M14 20h2.500M19.500 19.500h.5"/>',
 		'ask'      => '<path d="M4 5h16v11H9l-5 4z"/><path d="M10 9a2 2 0 1 1 2.800 1.800c-.5.2-.8.5-.8 1M12 13.700h.01"/>',
@@ -114,6 +116,8 @@ final class AVTP_Bar {
 		add_action( 'after_setup_theme', array( __CLASS__, 'register_menu' ), 20 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'login_enqueue_scripts', array( __CLASS__, 'assets' ), 30 );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'look' ), 40 ); // After the theme's own.
+		add_action( 'login_enqueue_scripts', array( __CLASS__, 'look' ), 40 );
 		add_action( 'wp_head', array( __CLASS__, 'offsets' ), 99 );
 		add_action( 'login_head', array( __CLASS__, 'offsets' ), 99 );
 		add_action( 'wp_footer', array( __CLASS__, 'render' ) );
@@ -193,6 +197,9 @@ final class AVTP_Bar {
 		}
 		wp_enqueue_style( 'avtp-bar', AVTP_URL . 'assets/bar.css', array(), AVTP_VERSION );
 		wp_enqueue_script( 'avtp-bar', AVTP_URL . 'assets/bar.js', array(), AVTP_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
+		if ( ! self::is_kid() ) {
+			wp_enqueue_script( 'avtp-deep', AVTP_URL . 'assets/deep.js', array( 'avtp-bar' ), AVTP_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
+		}
 		if ( is_user_logged_in() && ! self::is_kid() ) {
 			wp_localize_script(
 				'avtp-bar',
@@ -209,6 +216,24 @@ final class AVTP_Bar {
 	}
 
 	/** Push the page down by the bar height (plus the admin bar when it shows). */
+	/** The bar's file of looks, made by the AstraVita theme: colours and form for html[data-look=…]. '' without that theme. */
+	public static function look_file( bool $path = false ): string {
+		$name  = (string) get_blog_option( self::main_id(), 'template' );
+		$theme = wp_get_theme( $name );
+		$file  = $theme->exists() ? $theme->get_template_directory() . '/assets/css/bar.css' : '';
+		if ( ! $file || ! is_readable( $file ) ) {
+			return '';
+		}
+		return $path ? $file : add_query_arg( 'ver', $theme->get( 'Version' ), $theme->get_template_directory_uri() . '/assets/css/bar.css' );
+	}
+
+	/** On sites with another theme the bar wears the look too. */
+	public static function look(): void {
+		if ( self::active() && ! wp_style_is( 'astravita-bar', 'enqueued' ) && self::look_file() ) {
+			wp_enqueue_style( 'avtp-look', self::look_file(), array( 'avtp-bar' ), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters -- the theme's version is in the address.
+		}
+	}
+
 	public static function offsets(): void {
 		if ( ! self::active() ) {
 			return;
@@ -668,6 +693,7 @@ final class AVTP_Bar {
 		echo '' !== $create ? '<div class="avtp-create"><h3>Create</h3>' . $create . '</div>' : '';
 		echo $kid || self::$embed ? '' : '<div class="avtp-create avtp-last" hidden><h3>Last opened</h3></div>';
 		echo '<div class="avtp-links">' . $links . '</div><p class="avtp-note" hidden>Nothing in the menu has this name. Press Enter to search the whole site.</p>';
+		echo $kid || self::$embed ? '' : '<div class="avtp-create avtp-ways"><button type="button" class="avtp-chip" data-avtp-focus>' . self::icon( 'wide' ) . 'Hide the menus<kbd>Alt M</kbd></button><button type="button" class="avtp-chip" data-avtp-deep>' . self::icon( 'deep' ) . 'Deep thinking<kbd>Alt K</kbd></button></div>';
 		echo AVTP_Sides::may() ? '<label class="avtp-switch"><input type="checkbox" checked data-avtp-sides><span>Side menus on wide screens</span></label>' : '';
 		echo '</div></details>';
 		// phpcs:enable
@@ -697,6 +723,7 @@ final class AVTP_Bar {
 		if ( ! $kid && ! self::$embed ) {
 			AVTP_Sides::star_button();
 			AVTP_Sides::share_button();
+			echo '<button type="button" class="avtp-round avtp-hide" data-avtp-focus title="Hide the menus (Alt M)" aria-label="Hide the menus">' . self::icon( 'wide' ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
 		}
 		if ( ! is_user_logged_in() ) {
 			self::render_grid( $kid, $items );
