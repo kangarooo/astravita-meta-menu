@@ -5,7 +5,7 @@ defined( 'ABSPATH' ) || exit;
  * The other parts of the menu, each with one job:
  *
  * - top bar: search, people, messages, notifications, account (AVTP_Bar);
- * - left side: places, by section. Members, wide screens, main site;
+ * - left side: places, by section. Wide screens, main site; visitors have it on every page but the front page;
  * - right side: "Today": what to tick, friends who are online, the invitation code;
  * - phones: a bar at the bottom instead of the two sides;
  * - the star (Auseklis): eight rays, eight things to start.
@@ -32,9 +32,33 @@ final class AVTP_Sides {
 		add_action( 'wp_head', array( __CLASS__, 'early' ), 1 );
 	}
 
-	/** Side menus: for members, on the main site. Sites of members keep their own page free. */
+	/** The left side, the same for everybody, on the main site. Visitors: not on the front page, which is for getting to know AstraVita. */
+	public static function places(): bool {
+		return did_action( 'wp' ) && is_main_site() && ( is_user_logged_in() || ! is_front_page() ) && AVTP_Bar::active() && ! AVTP_Embed::framed() && ! AVTP_Bar::is_kid() && (bool) apply_filters( 'avtp_show_sides', true );
+	}
+
+	/** The links of the left side, by section, as they are shown there. */
+	private static function left( array $items ): array {
+		$all = AVTP_Bar::sections( $items );
+		unset( $all['AstraVita'] ); // About, contact: in the grid menu.
+		foreach ( $all as $name => $rows ) {
+			$all[ $name ] = array_filter( $rows, static fn( $i ) => 'home' !== $i['icon'] && ! in_array( (string) $i['url'], array( '', '#' ), true ) ); // The logo leads home.
+		}
+		return array_filter( $all );
+	}
+
+	/** Addresses that stand in the left side of this page, so a theme does not say them once more. */
+	public static function left_urls(): array {
+		if ( ! self::places() ) {
+			return array();
+		}
+		$invite = self::may() ? (string) ( apply_filters( 'avtp_wheel', array() )['invite']['url'] ?? '' ) : ''; // On the right side of members.
+		return array_merge( array_column( array_merge( array(), ...array_values( self::left( AVTP_Bar::items() ) ) ), 'url' ), array_filter( array( $invite ) ) );
+	}
+
+	/** The right side, "Today": only for members. */
 	public static function may(): bool {
-		return is_user_logged_in() && is_main_site() && AVTP_Bar::active() && ! AVTP_Embed::framed() && ! AVTP_Bar::is_kid() && (bool) apply_filters( 'avtp_show_sides', true );
+		return is_user_logged_in() && self::places();
 	}
 
 	/** Said in the HTML itself, so the page does not jump when the menu appears. */
@@ -42,7 +66,7 @@ final class AVTP_Sides {
 		if ( is_admin() || ! did_action( 'wp' ) || ! AVTP_Bar::active() || AVTP_Embed::framed() || AVTP_Bar::is_kid() ) {
 			return $text;
 		}
-		return $text . ' data-avtp-foot' . ( self::may() ? ' data-avtp-sides' : '' );
+		return $text . ' data-avtp-foot' . ( self::places() ? ' data-avtp-sides' . ( self::may() ? '' : ' data-avtp-guest' ) : '' );
 	}
 
 	public static function early(): void {
@@ -51,8 +75,8 @@ final class AVTP_Sides {
 		}
 		// The look chosen on the main site, on a site with another theme. Hidden menus stay hidden in this tab.
 		echo "<script>(function(d){try{if(!d.dataset.look){var c=document.cookie,m=/(?:^|; )astravita_look=([a-z]+)/.exec(c)||/(?:^|; )astravita_look_from=([a-z]+)/.exec(c);if(m)d.dataset.look=m[1]}" . ( AVTP_Bar::is_kid() ? '' : "var s=sessionStorage;if(s.avtpFocus==='1')d.setAttribute('data-avtp-focus','');if(s.avtpDeep==='page')d.setAttribute('data-avtp-deep','')" ) . "}catch(e){}})(document.documentElement)</script>\n";
-		if ( self::may() ) {
-			echo "<script>try{var d=document.documentElement,l=localStorage;if(l.avtpSides==='off')d.removeAttribute('data-avtp-sides');else{if(l.avtpLeft==='1')d.setAttribute('data-avtp-left','');if(l.avtpRight==='1')d.setAttribute('data-avtp-right','')}}catch(e){}</script>\n";
+		if ( self::places() ) { // On a wide screen the names are shown from the start, until somebody closes the side.
+			echo "<script>try{var d=document.documentElement,l=localStorage;if(l.avtpSides==='off')d.removeAttribute('data-avtp-sides');else{if(l.avtpLeft==='1'||(l.avtpLeft!=='0'&&innerWidth>=1400))d.setAttribute('data-avtp-left','');if(l.avtpRight==='1'&&!d.hasAttribute('data-avtp-guest'))d.setAttribute('data-avtp-right','')}}catch(e){}</script>\n";
 		}
 	}
 
@@ -104,11 +128,20 @@ final class AVTP_Sides {
 		echo '<button type="button" class="avtp-round avtp-star" data-avtp-star title="Start something" aria-label="Start something" aria-haspopup="dialog">' . self::star() . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
 	}
 
+	/** What the share button of this page shares, or null. */
+	private static function shared() {
+		static $page = false;
+		if ( false === $page ) {
+			$page = apply_filters( 'avtp_share', null );
+		}
+		return $page;
+	}
+
 	/** One place to share from, on every page. AstraVita Spread says what is shared and opens its box. */
 	public static function share_button(): void {
-		$page = apply_filters( 'avtp_share', null );
+		$page = self::shared();
 		if ( is_array( $page ) && ! empty( $page['title'] ) ) {
-			echo '<span class="avtp-share" data-avsp="' . esc_attr( (string) wp_json_encode( $page ) ) . '"><button type="button" class="avtp-round" data-avsp-open="' . ( empty( $page['url'] ) ? 'invite' : 'share' ) . '" title="Share or invite" aria-label="Share or invite" aria-haspopup="dialog">' . AVTP_Bar::icon( 'share' ) . '</button></span>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
+			echo '<span class="avtp-share" data-avsp="' . esc_attr( (string) wp_json_encode( $page ) ) . '"><button type="button" class="avtp-round" data-avsp-open="' . ( empty( $page['url'] ) ? 'invite' : 'share' ) . '" title="Share or invite" aria-label="Share or invite" aria-haspopup="dialog">' . AVTP_Bar::icon( 'share' ) . '<b>Share</b></button></span>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
 		}
 	}
 
@@ -168,25 +201,22 @@ final class AVTP_Sides {
 		$in  = self::may();
 		$out = self::wheel( $items );
 		$all = AVTP_Bar::sections( $items );
-		if ( $in ) {
-			$user = get_current_user_id();
-			$me   = AVTP_Bar::profile_url( $user );
+		$user = get_current_user_id();
+		if ( self::places() ) {
 			$out .= '<div class="avtp-rail avtp-rail--left" role="group" aria-label="Places"><div class="avtp-scroll">';
-			$out .= '<a class="avtp-place" href="' . esc_url( $me ) . '"' . ( AVTP_Bar::is_current( $me, true ) ? ' aria-current="page"' : '' ) . '>' . get_avatar( $user, 32, '', '' ) . '<span>My profile</span></a>';
-			unset( $all['AstraVita'] ); // About, contact: in the grid menu.
-			foreach ( $all as $name => $rows ) {
+			$me   = $in ? AVTP_Bar::profile_url( $user ) : '';
+			$out .= ! $in ? '' : '<a class="avtp-place" href="' . esc_url( $me ) . '"' . ( AVTP_Bar::is_current( $me, true ) ? ' aria-current="page"' : '' ) . '>' . get_avatar( $user, 32, '', '' ) . '<span>My profile</span></a>';
+			foreach ( self::left( $items ) as $name => $rows ) {
 				$out .= '<div class="avtp-part avtp-sec--' . esc_attr( sanitize_title( $name ) ) . '" role="group" aria-label="' . esc_attr( $name ) . '">';
 				foreach ( $rows as $i ) {
 					$url = (string) $i['url'];
-					if ( 'home' === $i['icon'] || in_array( $url, array( '', '#' ), true ) ) {
-						continue; // The logo leads home.
-					}
 					$out .= '<a class="avtp-place" href="' . esc_url( $url ) . '"' . ( AVTP_Bar::is_current( $url, false ) ? ' aria-current="page"' : '' ) . '>' . AVTP_Bar::icon( (string) $i['icon'] ) . '<span>' . esc_html( $i['label'] ) . '</span></a>';
 				}
 				$out .= '</div>';
 			}
 			$out .= '</div>' . self::pin( 'avtpLeft', 'Keep this menu open' ) . '</div>';
-
+		}
+		if ( $in ) {
 			$invite = (array) ( apply_filters( 'avtp_wheel', array() )['invite'] ?? array() );
 			$out   .= '<div class="avtp-rail avtp-rail--right" role="group" aria-label="Today"><button type="button" class="avtp-place" data-avtp-today aria-expanded="false" aria-controls="avtp-today">' . AVTP_Bar::icon( 'today' ) . '<span>Today</span><span class="avtp-badge" data-avtp-open hidden></span></button>';
 			$out   .= $invite ? '<a class="avtp-place" href="' . esc_url( $invite['url'] ) . '">' . AVTP_Bar::icon( 'qr' ) . '<span>Invite</span></a>' : '';

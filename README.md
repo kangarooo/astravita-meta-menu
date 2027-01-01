@@ -117,3 +117,8 @@ For plugins: filters `astravita_today`, `avtp_wheel`, `avtp_share`, `avtp_show_s
 - **Hide the menus** (Alt M): full screen, with a small sign that says Ctrl K. Remembered in the tab.
 - **Deep thinking** (Alt K): one place at a time. Left and right: the next one. Down or Enter: a level deeper. Up or Esc: a level back. On the page the arrows go from part to part, and the rest goes dark.
 - **Arrows in the menus** go to the nearest link in that direction.
+
+## 0.10.0
+- Visitors have the same side of places as members, on every page but the front page. On wide screens the names are open until somebody closes the side.
+- Visitors do not see WordPress's own grey bar: it repeated Log in and Join.
+- Groups are in the menu even when the menu in wp-admin forgot them. Share has its name beside the picture.

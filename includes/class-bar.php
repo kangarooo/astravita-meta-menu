@@ -123,6 +123,8 @@ final class AVTP_Bar {
 		add_action( 'wp_footer', array( __CLASS__, 'render' ) );
 		add_action( 'login_footer', array( __CLASS__, 'render' ), 99 );
 		add_action( 'rest_api_init', array( __CLASS__, 'rest' ) );
+		// Visitors have "Log in" and "Join" in this bar. WordPress's own grey bar above it says the same once more.
+		add_filter( 'show_admin_bar', static fn( $show ) => $show && ( is_user_logged_in() || ! self::active() ), 9999 );
 	}
 
 	public static function register_menu(): void {
@@ -257,6 +259,12 @@ final class AVTP_Bar {
 
 	/** @return list<array{label:string,url:string,icon:string,about?:string,children?:list<array>}> */
 	public static function items(): array {
+		static $kept = array(); // The theme asks for the same list.
+		$key = get_current_user_id() . ( self::$embed ? 'e' : '' );
+		return $kept[ $key ] ?? ( $kept[ $key ] = self::find_items() );
+	}
+
+	private static function find_items(): array {
 		if ( self::is_kid() ) {
 			return array( array( 'label' => 'Theatre', 'url' => AVID_Kids::theatre_url(), 'icon' => 'theatre' ) );
 		}
@@ -289,6 +297,9 @@ final class AVTP_Bar {
 				}
 			}
 			$items = array_values( $items );
+			if ( function_exists( 'bp_is_active' ) && bp_is_active( 'groups' ) && ! in_array( 'groups', array_column( array_merge( $items, ...array_values( array_filter( array_column( $items, 'children' ) ) ) ), 'icon' ), true ) ) {
+				$items[] = array( 'label' => 'Groups', 'url' => self::groups_url(), 'icon' => 'groups' ); // Often forgotten in the menu, and nothing else leads there.
+			}
 		} else {
 			$items[] = array( 'label' => 'Home', 'url' => home_url( '/' ), 'icon' => 'home' );
 			if ( function_exists( 'bp_is_active' ) ) {
@@ -694,7 +705,7 @@ final class AVTP_Bar {
 		echo $kid || self::$embed ? '' : '<div class="avtp-create avtp-last" hidden><h3>Last opened</h3></div>';
 		echo '<div class="avtp-links">' . $links . '</div><p class="avtp-note" hidden>Nothing in the menu has this name. Press Enter to search the whole site.</p>';
 		echo $kid || self::$embed ? '' : '<div class="avtp-create avtp-ways"><button type="button" class="avtp-chip" data-avtp-focus>' . self::icon( 'wide' ) . 'Hide the menus<kbd>Alt M</kbd></button><button type="button" class="avtp-chip" data-avtp-deep>' . self::icon( 'deep' ) . 'Deep thinking<kbd>Alt K</kbd></button></div>';
-		echo AVTP_Sides::may() ? '<label class="avtp-switch"><input type="checkbox" checked data-avtp-sides><span>Side menus on wide screens</span></label>' : '';
+		echo AVTP_Sides::places() ? '<label class="avtp-switch"><input type="checkbox" checked data-avtp-sides><span>Side menus on wide screens</span></label>' : '';
 		echo '</div></details>';
 		// phpcs:enable
 	}
