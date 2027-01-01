@@ -251,7 +251,11 @@
 	/* ---- the left side stands open at the first page of a visit, then slides in ---- */
 	if (html.hasAttribute('data-avtp-hello')) {
 		try { sessionStorage.setItem('avtpHello', '1'); } catch (e) {}
-		setTimeout(function () { html.removeAttribute('data-avtp-hello'); }, 3200); // The mouse on it keeps it open, see bar.css.
+		// The page itself does not move, so nobody clicks beside a button. The mouse on the side keeps it open, see bar.css.
+		var bye = function () { html.removeAttribute('data-avtp-hello'); document.removeEventListener('pointerdown', bye, true); document.removeEventListener('keydown', bye, true); };
+		setTimeout(bye, 2400);
+		document.addEventListener('pointerdown', bye, true);
+		document.addEventListener('keydown', bye, true);
 	}
 	all('[data-avtp-sides]').forEach(function (box) {
 		box.checked = html.hasAttribute('data-avtp-sides');

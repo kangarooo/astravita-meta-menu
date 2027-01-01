@@ -78,8 +78,8 @@ final class AVTP_Sides {
 		}
 		// The look chosen on the main site, on a site with another theme. Hidden menus stay hidden in this tab.
 		echo "<script>(function(d){try{if(!d.dataset.look){var c=document.cookie,m=/(?:^|; )astravita_look=([a-z]+)/.exec(c)||/(?:^|; )astravita_look_from=([a-z]+)/.exec(c);if(m)d.dataset.look=m[1]}" . ( AVTP_Bar::is_kid() ? '' : "var s=sessionStorage;if(s.avtpFocus==='1')d.setAttribute('data-avtp-focus','');if(s.avtpDeep==='page')d.setAttribute('data-avtp-deep','')" ) . "}catch(e){}})(document.documentElement)</script>\n";
-		if ( self::places() ) { // The side stands open at the first page of a visit, then slides in (bar.js). The pin keeps it open.
-			echo "<script>try{var d=document.documentElement,l=localStorage;if(l.avtpSides==='off')d.removeAttribute('data-avtp-sides');else{if(l.avtpPin==='1')d.setAttribute('data-avtp-left','');else if(sessionStorage.avtpHello!=='1'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)d.setAttribute('data-avtp-hello','');if(l.avtpRight==='1'&&!d.hasAttribute('data-avtp-guest'))d.setAttribute('data-avtp-right','')}}catch(e){}</script>\n";
+		if ( self::places() ) { // The side stands open at the first page of a visit, then slides in (bar.js). The pin keeps it open. A visitor who comes by an invitation or a shared link sees the page first.
+			echo "<script>try{var d=document.documentElement,l=localStorage;if(l.avtpSides==='off')d.removeAttribute('data-avtp-sides');else{if(l.avtpPin==='1')d.setAttribute('data-avtp-left','');else if(d.hasAttribute('data-avtp-guest')&&location.search)sessionStorage.avtpHello='1';else if(sessionStorage.avtpHello!=='1'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)d.setAttribute('data-avtp-hello','');if(l.avtpRight==='1'&&!d.hasAttribute('data-avtp-guest'))d.setAttribute('data-avtp-right','')}}catch(e){}</script>\n";
 		}
 	}
 

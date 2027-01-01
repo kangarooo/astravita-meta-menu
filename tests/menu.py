@@ -17,8 +17,8 @@ with sync_playwright() as p:
         if u: g.goto(U + '/wp-login.php'); g.fill('#user_login', u); g.fill('#user_pass', u); g.click('#wp-submit'); g.wait_for_load_state('load'); g.evaluate("sessionStorage.removeItem('avtpHello')")
         return g
     wide = lambda g: g.locator('.avtp-rail--left').bounding_box()['width']
-    g = who('anna'); g.goto(U + '/needs/'); g.wait_for_timeout(700); ok('open at the first page', wide(g) == 276, wide(g)); ok('the page stands beside it', g.evaluate("parseFloat(getComputedStyle(document.documentElement).paddingLeft)") == 276)
-    g.mouse.move(800, 600); g.wait_for_timeout(3600); ok('slides in by itself', wide(g) == 64, wide(g)); ok('and the page follows', g.evaluate("parseFloat(getComputedStyle(document.documentElement).paddingLeft)") == 64)
+    g = who('anna'); g.goto(U + '/needs/'); g.wait_for_timeout(700); ok('open at the first page', wide(g) == 276, wide(g)); x = g.locator('.frame-main').bounding_box()['x']
+    g.mouse.move(800, 600); g.wait_for_timeout(3000); ok('slides in by itself', wide(g) == 64, wide(g)); ok('and the page does not move', g.locator('.frame-main').bounding_box()['x'] == x)
     g.goto(U + '/members/'); g.wait_for_timeout(600); ok('stays in on the next page', wide(g) == 64, wide(g))
     g.hover('.avtp-rail--left .avtp-place >> nth=3'); g.wait_for_timeout(800); ok('comes out under the mouse', wide(g) == 276, wide(g)); g.mouse.move(800, 600); g.wait_for_timeout(700); ok('and goes back', wide(g) == 64)
     g.hover('.avtp-rail--left .avtp-place >> nth=3'); g.wait_for_timeout(600); g.locator('.avtp-rail--left .avtp-pin').click(); g.reload(); g.wait_for_timeout(600); ok('the pin keeps it open', wide(g) == 276); g.locator('.avtp-rail--left .avtp-pin').click(); g.mouse.move(800, 600); g.wait_for_timeout(700); ok('until it is pressed again', wide(g) == 64)
@@ -41,6 +41,7 @@ with sync_playwright() as p:
     wp('wp_insert_post(["post_type"=>"avne_need","post_status"=>"publish","post_title"=>"T menu","post_author"=>1]); delete_transient("avtp_news");'); g.goto(U + '/members/'); g.evaluate("localStorage.removeItem('avtpSeen')"); g.reload(); g.wait_for_timeout(2500); m = g.locator('[data-avtp-icon=needs]'); ok('a place says how many are new', 'new' in m.inner_text(), m.inner_text())
     g.goto(U + '/needs/'); g.goto(U + '/members/'); g.wait_for_timeout(2500); ok('until you open it', ' new' not in g.locator('[data-avtp-icon=needs]').inner_text(), g.locator('[data-avtp-icon=needs]').inner_text())
     wp('foreach(get_posts(["post_type"=>"avne_need","title"=>"T menu","numberposts"=>-1]) as $x) wp_delete_post($x->ID,true); delete_transient("avtp_news");')
+    i = who(); i.goto(U + '/needs/?utm_source=copy'); i.wait_for_timeout(400); ok('a shared link: the page first', wide(i) == 64, wide(i))
     v = who(); ok('not for visitors', v.goto(U + '/wp-json/avtp/v1/news').status == 401 and v.goto(U + '/wp-json/avtp/v1/panel/notifications').status == 401)
     for w, h in ((390, 844), (900, 800), (1150, 760)):
         m = who('anna', w, h); m.goto(U + '/members/'); m.wait_for_timeout(600); ok(f'{w}: nothing sticks out', m.evaluate('document.documentElement.scrollWidth<=innerWidth')); ok(f'{w}: a way to every place', m.locator('.avtp-rail--left').is_visible() or m.locator('.avtp-apps summary').is_visible() or m.locator('.avtp-foot [data-avtp-grid]').is_visible())

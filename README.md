@@ -127,7 +127,7 @@ For plugins: filters `astravita_today`, `avtp_wheel`, `avtp_share`, `avtp_show_s
 **F**: full screen without the menus. **D**: deep thinking. They work when nobody is typing, on every keyboard layout, and can be switched off in the menu grid. Alt M and Alt K still work. Ctrl F stays what it is in every browser: find on the page.
 
 ## 0.12.0: everything once, and it moves
-- **Left side:** stands open at the first page of a visit, slides in after three seconds, comes out under the mouse or the keyboard. The pin keeps it open. Coloured tiles; a number says how many new things a place has since this browser opened it (`GET avtp/v1/news`, filter `avtp_news`).
+- **Left side:** stands open at the first page of a visit, slides in after two seconds or at the first click, and the page itself does not move, comes out under the mouse or the keyboard. The pin keeps it open. Coloured tiles; a number says how many new things a place has since this browser opened it (`GET avtp/v1/news`, filter `avtp_news`).
 - **Every link once on a wide screen:** the places are on the left, so the menu grid is not shown there; what a member can make is only behind the star; profile, settings and how the screen looks are only in the account menu. WordPress's grey bar is not shown on the site: "Site admin" and "Edit this page" are in the account menu (filter `avtp_keep_admin_bar` brings it back).
 - **Bell:** who did it with a face, New and Earlier, All and Unread, "Mark all as read". A friend request is answered right there. Messages are only in the messages list. Something new pops out in the corner.
 - Pages that a shop makes (cart, checkout, my-account) do not go into the menu by themselves.
