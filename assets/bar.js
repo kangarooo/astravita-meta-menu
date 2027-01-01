@@ -257,6 +257,29 @@
 		document.addEventListener('pointerdown', bye, true);
 		document.addEventListener('keydown', bye, true);
 	}
+	/* ---- more places than fit: the list follows the mouse, its end is where the end of the side is ---- */
+	var rail = bar.querySelector('.avtp-rail--left .avtp-scroll');
+	if (rail && matchMedia('(hover:hover)').matches) {
+		var goal = null, free = 0, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+		var slide = function () {
+			if (goal === null) { return; }
+			var d = goal - rail.scrollTop;
+			if (Math.abs(d) < 1) { rail.scrollTop = goal; goal = null; return; }
+			rail.scrollTop += d * 0.16 + (d > 0 ? 0.5 : -0.5); // Whole pixels only: never stop short.
+			requestAnimationFrame(slide);
+		};
+		rail.parentNode.addEventListener('pointermove', function (e) {
+			var more = rail.scrollHeight - rail.clientHeight;
+			if (more < 2 || e.pointerType !== 'mouse' || Date.now() < free) { return; }
+			var box = rail.getBoundingClientRect(), edge = Math.min(70, box.height / 5); // At both ends a part where the list already stands at its end.
+			var was = goal;
+			goal = Math.round(more * Math.max(0, Math.min(1, (e.clientY - box.top - edge) / (box.height - 2 * edge))));
+			if (still) { rail.scrollTop = goal; goal = null; } else if (was === null) { requestAnimationFrame(slide); }
+		});
+		rail.addEventListener('wheel', function () { goal = null; free = Date.now() + 900; }, { passive: true }); // The wheel is stronger.
+		var at = rail.querySelector('[aria-current]');
+		if (at && at.offsetTop + at.offsetHeight > rail.clientHeight) { rail.scrollTop = at.offsetTop - rail.clientHeight / 2; }
+	}
 	all('[data-avtp-sides]').forEach(function (box) {
 		box.checked = html.hasAttribute('data-avtp-sides');
 		box.addEventListener('change', function () {

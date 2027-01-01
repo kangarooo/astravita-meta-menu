@@ -522,6 +522,9 @@ final class AVTP_Bar {
 
 	/** Whether a link is the page being shown. The first link (home) only when it matches exactly. */
 	public static function is_current( string $url, bool $exact ): bool {
+		if ( ! self::$embed && function_exists( 'bp_is_user' ) && did_action( 'wp' ) && bp_is_user() ) { // Somebody's profile, settings, messages. My own is none of the places; another one is among the members.
+			return ! bp_is_my_profile() && untrailingslashit( $url ) === untrailingslashit( (string) bp_get_members_directory_permalink() );
+		}
 		$current = untrailingslashit( (string) strtok( self::current_url(), '?' ) );
 		$url     = untrailingslashit( $url );
 		return $current === $url || ( ! $exact && '' !== $url && str_starts_with( $current . '/', $url . '/' ) );

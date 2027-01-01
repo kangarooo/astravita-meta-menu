@@ -45,4 +45,9 @@ with sync_playwright() as p:
     v = who(); ok('not for visitors', v.goto(U + '/wp-json/avtp/v1/news').status == 401 and v.goto(U + '/wp-json/avtp/v1/panel/notifications').status == 401)
     for w, h in ((390, 844), (900, 800), (1150, 760)):
         m = who('anna', w, h); m.goto(U + '/members/'); m.wait_for_timeout(600); ok(f'{w}: nothing sticks out', m.evaluate('document.documentElement.scrollWidth<=innerWidth')); ok(f'{w}: a way to every place', m.locator('.avtp-rail--left').is_visible() or m.locator('.avtp-apps summary').is_visible() or m.locator('.avtp-foot [data-avtp-grid]').is_visible())
+    # Settings are mine: Members does not light up. And the list follows the mouse.
+    g = who('anna', 1440, 480); on = lambda: g.evaluate("[...document.querySelectorAll('.avtp-rail--left [aria-current]')].map(a=>a.textContent.trim())")
+    g.goto(U + '/anna/settings/'); ok('my settings: Members is not lit', not any('Members' in x for x in on()), on()); g.goto(U + '/peter/'); ok('another person: Members is lit', any('Members' in x for x in on()), on())
+    g.goto(U + '/needs/'); g.wait_for_timeout(400); top = lambda: g.evaluate("[...document.querySelectorAll('.avtp-rail--left, .avtp-rail--left *')].reduce((m,e)=>Math.max(m,e.scrollTop),0)")
+    g.mouse.move(30, 100); g.wait_for_timeout(900); a = top(); [g.mouse.move(30, y) or g.wait_for_timeout(40) for y in range(100, 470, 20)]; g.wait_for_timeout(900); b_ = top(); [g.mouse.move(30, y) or g.wait_for_timeout(40) for y in range(460, 70, -20)]; g.wait_for_timeout(900); ok('the list slides with the mouse, down and up', b_ > a + 40 and top() < 20, (a, b_, top()))
 print('\nFAILED: ' + ', '.join(bad) if bad else '\nall ok')
