@@ -6,7 +6,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * - top bar: search, people, messages, notifications, account (AVTP_Bar);
  * - left side: places, by section. Wide screens, main site; visitors have it on every page but the front page;
- * - right side: "Today": what to tick, friends who are online, the invitation code;
+ * - right side: "Today": what to tick, and friends who are online;
  * - phones: a bar at the bottom instead of the two sides;
  * - the star (Auseklis): eight rays, eight things to start.
  *
@@ -14,6 +14,9 @@ defined( 'ABSPATH' ) || exit;
  * - deep thinking: the menu and the page one thing at a time, moved with the arrows.
  *
  * All of it is drawn inside #avtp-bar, so a theme that sets the --avtp-… colours there colours everything.
+ * Everything stands in one place only. On a wide screen the places are on the left, so the menu grid is not shown; what
+ * a member can make is behind the star; how the screen looks is in the account menu.
+ *
  * Nothing about it is stored in the database: pinned or hidden sides are remembered by the browser.
  *
  * Other plugins:
@@ -52,7 +55,7 @@ final class AVTP_Sides {
 		if ( ! self::places() ) {
 			return array();
 		}
-		$invite = self::may() ? (string) ( apply_filters( 'avtp_wheel', array() )['invite']['url'] ?? '' ) : ''; // On the right side of members.
+		$invite = self::may() ? (string) ( apply_filters( 'avtp_wheel', array() )['invite']['url'] ?? '' ) : ''; // Behind the star and in Share.
 		return array_merge( array_column( array_merge( array(), ...array_values( self::left( AVTP_Bar::items() ) ) ), 'url' ), array_filter( array( $invite ) ) );
 	}
 
@@ -75,8 +78,8 @@ final class AVTP_Sides {
 		}
 		// The look chosen on the main site, on a site with another theme. Hidden menus stay hidden in this tab.
 		echo "<script>(function(d){try{if(!d.dataset.look){var c=document.cookie,m=/(?:^|; )astravita_look=([a-z]+)/.exec(c)||/(?:^|; )astravita_look_from=([a-z]+)/.exec(c);if(m)d.dataset.look=m[1]}" . ( AVTP_Bar::is_kid() ? '' : "var s=sessionStorage;if(s.avtpFocus==='1')d.setAttribute('data-avtp-focus','');if(s.avtpDeep==='page')d.setAttribute('data-avtp-deep','')" ) . "}catch(e){}})(document.documentElement)</script>\n";
-		if ( self::places() ) { // On a wide screen the names are shown from the start, until somebody closes the side.
-			echo "<script>try{var d=document.documentElement,l=localStorage;if(l.avtpSides==='off')d.removeAttribute('data-avtp-sides');else{if(l.avtpLeft==='1'||(l.avtpLeft!=='0'&&innerWidth>=1400))d.setAttribute('data-avtp-left','');if(l.avtpRight==='1'&&!d.hasAttribute('data-avtp-guest'))d.setAttribute('data-avtp-right','')}}catch(e){}</script>\n";
+		if ( self::places() ) { // The side stands open at the first page of a visit, then slides in (bar.js). The pin keeps it open.
+			echo "<script>try{var d=document.documentElement,l=localStorage;if(l.avtpSides==='off')d.removeAttribute('data-avtp-sides');else{if(l.avtpPin==='1')d.setAttribute('data-avtp-left','');else if(sessionStorage.avtpHello!=='1'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)d.setAttribute('data-avtp-hello','');if(l.avtpRight==='1'&&!d.hasAttribute('data-avtp-guest'))d.setAttribute('data-avtp-right','')}}catch(e){}</script>\n";
 		}
 	}
 
@@ -201,25 +204,21 @@ final class AVTP_Sides {
 		$in  = self::may();
 		$out = self::wheel( $items );
 		$all = AVTP_Bar::sections( $items );
-		$user = get_current_user_id();
 		if ( self::places() ) {
 			$out .= '<div class="avtp-rail avtp-rail--left" role="group" aria-label="Places"><div class="avtp-scroll">';
-			$me   = $in ? AVTP_Bar::profile_url( $user ) : '';
-			$out .= ! $in ? '' : '<a class="avtp-place" href="' . esc_url( $me ) . '"' . ( AVTP_Bar::is_current( $me, true ) ? ' aria-current="page"' : '' ) . '>' . get_avatar( $user, 32, '', '' ) . '<span>My profile</span></a>';
+			$n    = 0;
 			foreach ( self::left( $items ) as $name => $rows ) {
 				$out .= '<div class="avtp-part avtp-sec--' . esc_attr( sanitize_title( $name ) ) . '" role="group" aria-label="' . esc_attr( $name ) . '">';
 				foreach ( $rows as $i ) {
 					$url = (string) $i['url'];
-					$out .= '<a class="avtp-place" href="' . esc_url( $url ) . '"' . ( AVTP_Bar::is_current( $url, false ) ? ' aria-current="page"' : '' ) . '>' . AVTP_Bar::icon( (string) $i['icon'] ) . '<span>' . esc_html( $i['label'] ) . '</span></a>';
+					$out .= '<a class="avtp-place" style="--i:' . $n++ . '" data-avtp-icon="' . esc_attr( $i['icon'] ) . '" href="' . esc_url( $url ) . '"' . ( AVTP_Bar::is_current( $url, false ) ? ' aria-current="page"' : '' ) . '><i class="avtp-tile">' . AVTP_Bar::icon( (string) $i['icon'] ) . '<em class="avtp-badge" aria-hidden="true" hidden></em></i><span><b>' . esc_html( $i['label'] ) . '</b><small>' . esc_html( (string) ( $i['about'] ?? '' ) ) . '</small></span></a>';
 				}
 				$out .= '</div>';
 			}
-			$out .= '</div>' . self::pin( 'avtpLeft', 'Keep this menu open' ) . '</div>';
+			$out .= '</div>' . self::pin( 'avtpPin', 'Keep this menu open' ) . '</div>';
 		}
 		if ( $in ) {
-			$invite = (array) ( apply_filters( 'avtp_wheel', array() )['invite'] ?? array() );
 			$out   .= '<div class="avtp-rail avtp-rail--right" role="group" aria-label="Today"><button type="button" class="avtp-place" data-avtp-today aria-expanded="false" aria-controls="avtp-today">' . AVTP_Bar::icon( 'today' ) . '<span>Today</span><span class="avtp-badge" data-avtp-open hidden></span></button>';
-			$out   .= $invite ? '<a class="avtp-place" href="' . esc_url( $invite['url'] ) . '">' . AVTP_Bar::icon( 'qr' ) . '<span>Invite</span></a>' : '';
 			$out   .= '<div class="avtp-online" data-avtp-online></div></div>';
 			$out   .= '<div class="avtp-today" id="avtp-today" role="region" aria-label="Today" hidden><header><h2>Today</h2>' . self::pin( 'avtpRight', 'Keep Today open' ) . '<button type="button" class="avtp-round" data-avtp-close aria-label="Close">' . AVTP_Bar::icon( 'plus' ) . '</button></header><div class="avtp-list" aria-live="polite"></div></div>';
 		}

@@ -123,8 +123,8 @@ final class AVTP_Bar {
 		add_action( 'wp_footer', array( __CLASS__, 'render' ) );
 		add_action( 'login_footer', array( __CLASS__, 'render' ), 99 );
 		add_action( 'rest_api_init', array( __CLASS__, 'rest' ) );
-		// Visitors have "Log in" and "Join" in this bar. WordPress's own grey bar above it says the same once more.
-		add_filter( 'show_admin_bar', static fn( $show ) => $show && ( is_user_logged_in() || ! self::active() ), 9999 );
+		// WordPress's own grey bar says everything of this bar once more: search, notifications, account. What only it has, the admin pages and "Edit", is in the account menu here.
+		add_filter( 'show_admin_bar', static fn( $show ) => $show && ( ! self::active() || (bool) apply_filters( 'avtp_keep_admin_bar', false ) ), 9999 );
 	}
 
 	public static function register_menu(): void {
@@ -203,6 +203,7 @@ final class AVTP_Bar {
 			wp_enqueue_script( 'avtp-deep', AVTP_URL . 'assets/deep.js', array( 'avtp-bar' ), AVTP_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
 		}
 		if ( is_user_logged_in() && ! self::is_kid() ) {
+			wp_enqueue_script( 'avtp-news', AVTP_URL . 'assets/news.js', array( 'avtp-bar' ), AVTP_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
 			wp_localize_script(
 				'avtp-bar',
 				'AVTP',
@@ -211,6 +212,8 @@ final class AVTP_Bar {
 					'panel'    => esc_url_raw( rest_url( 'avtp/v1/panel/' ) ),
 					'nonce'    => wp_create_nonce( 'wp_rest' ),
 					'today'    => esc_url_raw( rest_url( 'avtp/v1/today' ) ),
+					'api'      => esc_url_raw( rest_url( 'avtp/v1/' ) ),
+					'icons'    => array_map( array( __CLASS__, 'icon' ), array( 'members' => 'members', 'chat' => 'chat', 'groups' => 'groups', 'share' => 'share', 'medals' => 'medals', 'needs' => 'needs', 'votes' => 'votes', 'projects' => 'projects', 'bell' => 'bell' ) ),
 					'interval' => (int) apply_filters( 'avtp_counts_interval', 30 ) * 1000,
 				)
 			);
@@ -352,7 +355,7 @@ final class AVTP_Bar {
 					continue;
 				}
 				list( $key, $path ) = $parts( $item );
-				if ( preg_match( '~(^|/)(wp-login\.php|wp-signup\.php|register|activate)(-\d+)?$~', $path ) ) {
+				if ( preg_match( '~(^|/)(wp-login\.php|wp-signup\.php|register|activate|cart|checkout|my-account)(-\d+)?$~', $path ) ) { // Also pages that a shop makes for itself.
 					continue;
 				}
 				if ( '' !== $path && isset( $have[ $key ] ) && $have[ $key ] !== $path ) {
@@ -403,7 +406,7 @@ final class AVTP_Bar {
 		$bp = function_exists( 'bp_is_active' );
 		return array(
 			'messages'      => $bp && bp_is_active( 'messages' ) && function_exists( 'messages_get_unread_count' ) ? (int) messages_get_unread_count( $user_id ) : -1,
-			'notifications' => $bp && bp_is_active( 'notifications' ) && function_exists( 'bp_notifications_get_unread_notification_count' ) ? (int) bp_notifications_get_unread_notification_count( $user_id ) : -1,
+			'notifications' => $bp && bp_is_active( 'notifications' ) && function_exists( 'bp_notifications_get_unread_notification_count' ) ? AVTP_News::count( $user_id ) : -1,
 		);
 	}
 
@@ -429,7 +432,7 @@ final class AVTP_Bar {
 				'permission_callback' => static fn() => is_user_logged_in() && ! self::is_kid(),
 				'callback'            => static function ( WP_REST_Request $request ) {
 					$user_id  = get_current_user_id();
-					$response = rest_ensure_response( 'messages' === $request['kind'] ? self::latest_messages( $user_id ) : self::latest_notifications( $user_id ) );
+					$response = rest_ensure_response( 'messages' === $request['kind'] ? self::latest_messages( $user_id ) : AVTP_News::notices( $user_id ) );
 					$response->header( 'Cache-Control', 'no-store' );
 					return $response;
 				},
@@ -465,25 +468,6 @@ final class AVTP_Bar {
 				'image'  => esc_url_raw( (string) get_avatar_url( $sender, array( 'size' => 96 ) ) ),
 				'time'   => self::ago( (string) $thread->last_message_date ),
 				'unread' => (int) $thread->unread_count > 0,
-			);
-		}
-		return $list;
-	}
-
-	/** Unread notifications, newest first; BuddyPress joins similar ones ("3 new friends"). */
-	private static function latest_notifications( int $user_id ): array {
-		if ( ! function_exists( 'bp_notifications_get_notifications_for_user' ) ) {
-			return array();
-		}
-		$list = array();
-		foreach ( array_slice( (array) ( bp_notifications_get_notifications_for_user( $user_id, 'object' ) ?: array() ), 0, 12 ) as $note ) {
-			$list[] = array(
-				'title'  => '',
-				'text'   => self::plain( (string) ( $note->content ?? '' ) ),
-				'url'    => esc_url_raw( (string) ( $note->href ?? '' ) ),
-				'image'  => '',
-				'time'   => self::ago( (string) ( $note->date_notified ?? '' ) ),
-				'unread' => true,
 			);
 		}
 		return $list;
@@ -684,15 +668,15 @@ final class AVTP_Bar {
 		foreach ( self::sections( $items ) as $name => $rows ) {
 			$links .= sprintf( '<section class="avtp-sec avtp-sec--%s"><h3>%s</h3>', esc_attr( sanitize_title( $name ) ), esc_html( $name ) );
 			foreach ( $rows as $item ) {
-				$url    = (string) $item['url'];
+				$url = (string) $item['url'];
+				if ( self::is_home( $url ) && ! $kid ) {
+					continue; // The logo.
+				}
 				$links .= self::row( $url, (string) $item['icon'], (string) $item['label'], (string) $item['about'], self::is_current( $url, self::is_home( $url ) ) );
 			}
 			$links .= '</section>';
 		}
-		$create = '';
-		foreach ( self::create_items( $items ) as $item ) {
-			$create .= sprintf( '<a class="avtp-chip" href="%s">%s%s</a>', esc_url( $item['url'] ), self::icon( $item['icon'] ), esc_html( $item['label'] ) );
-		}
+		$create = ''; // What a member can make is behind the star.
 		$user_id = get_current_user_id();
 		if ( $user_id && ! $kid && is_multisite() && class_exists( 'AVID_Multisite' ) && ! AVID_Multisite::own_site_id( $user_id ) && AVID_Multisite::may_create_site( $user_id ) ) {
 			$create .= AVID_Multisite::create_site_form(); // Escaped in create_site_form().
@@ -702,26 +686,31 @@ final class AVTP_Bar {
 		echo '<div class="avtp-menu"><h2>Menu</h2>' . ( $kid ? '' : self::search_form() );
 		echo $kid || self::$embed ? '' : '<label class="avtp-find" hidden>' . self::icon( 'search' ) . '<input type="text" autocomplete="off" placeholder="Find in this menu" aria-label="Find in this menu"></label>';
 		echo '' !== $create ? '<div class="avtp-create"><h3>Create</h3>' . $create . '</div>' : '';
-		echo $kid || self::$embed ? '' : '<div class="avtp-create avtp-last" hidden><h3>Last opened</h3></div>';
 		echo '<div class="avtp-links">' . $links . '</div><p class="avtp-note" hidden>Nothing in the menu has this name. Press Enter to search the whole site.</p>';
-		echo $kid || self::$embed ? '' : '<div class="avtp-create avtp-ways"><button type="button" class="avtp-chip" data-avtp-focus>' . self::icon( 'wide' ) . 'Full screen<kbd>F</kbd></button><button type="button" class="avtp-chip" data-avtp-deep>' . self::icon( 'deep' ) . 'Deep thinking<kbd>D</kbd></button></div>';
-		echo $kid || self::$embed ? '' : '<label class="avtp-switch"><input type="checkbox" checked data-avtp-keys><span>Short keys: F full screen, D deep thinking</span></label>';
-		echo AVTP_Sides::places() ? '<label class="avtp-switch"><input type="checkbox" checked data-avtp-sides><span>Side menus on wide screens</span></label>' : '';
+		echo $kid || self::$embed || is_user_logged_in() ? '' : self::ways(); // Members: in the account menu.
 		echo '</div></details>';
 		// phpcs:enable
+	}
+
+	/** How the screen looks: once, in the account menu of members or in the menu of visitors. */
+	private static function ways(): string {
+		return '<div class="avtp-create avtp-ways"><button type="button" class="avtp-chip" data-avtp-focus>' . self::icon( 'wide' ) . 'Full screen<kbd>F</kbd></button><button type="button" class="avtp-chip" data-avtp-deep>' . self::icon( 'deep' ) . 'Deep thinking<kbd>D</kbd></button></div>'
+			. '<label class="avtp-switch"><input type="checkbox" checked data-avtp-keys><span>Short keys: F full screen, D deep thinking</span></label>'
+			. ( AVTP_Sides::places() ? '<label class="avtp-switch"><input type="checkbox" checked data-avtp-sides><span>Side menus on wide screens</span></label>' : '' );
 	}
 
 	/** Messages / notifications: a link to the page, which bar.js opens as a panel. */
 	private static function panel( string $kind, string $title, string $icon, string $url, int $count, string $empty ): void {
 		printf(
-			'<div class="avtp-drop avtp-live" data-avtp-panel="%1$s" data-empty="%7$s"><a class="avtp-round" href="%2$s" title="%3$s" aria-label="%3$s">%4$s%5$s</a><div class="avtp-menu" hidden><h2>%3$s</h2><div class="avtp-list" aria-live="polite"></div><a class="avtp-all" href="%2$s">%6$s</a></div></div>',
+			'<div class="avtp-drop avtp-live" data-avtp-panel="%1$s" data-empty="%7$s"><a class="avtp-round" href="%2$s" title="%3$s" aria-label="%3$s">%4$s%5$s</a><div class="avtp-menu" hidden><header><h2>%3$s</h2>%8$s</header><div class="avtp-list" aria-live="polite"></div><a class="avtp-all" href="%2$s">%6$s</a></div></div>',
 			esc_attr( $kind ),
 			esc_url( $url ),
 			esc_attr( $title ),
 			self::icon( $icon ), // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
 			self::badge( $kind, $count ), // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in badge().
 			esc_html( 'See all ' . strtolower( $title ) ),
-			esc_attr( $empty )
+			esc_attr( $empty ),
+			'notifications' === $kind ? '<div class="avtp-sort" role="group" aria-label="Which ones"><button type="button" aria-pressed="true" data-avtp-only="">All</button><button type="button" aria-pressed="false" data-avtp-only="1">Unread</button></div><button type="button" class="avtp-read" data-avtp-read hidden>Mark all as read</button>' : '' // phpcs:ignore WordPress.Security.EscapeOutput -- fixed HTML.
 		);
 	}
 
@@ -735,7 +724,7 @@ final class AVTP_Bar {
 		if ( ! $kid && ! self::$embed ) {
 			AVTP_Sides::star_button();
 			AVTP_Sides::share_button();
-			echo '<button type="button" class="avtp-round avtp-hide" data-avtp-focus title="Full screen, without the menus (F)" aria-label="Full screen, without the menus">' . self::icon( 'wide' ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
+			echo is_user_logged_in() ? '' : '<button type="button" class="avtp-round avtp-hide" data-avtp-focus title="Full screen, without the menus (F)" aria-label="Full screen, without the menus">' . self::icon( 'wide' ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
 		}
 		if ( ! is_user_logged_in() ) {
 			self::render_grid( $kid, $items );
@@ -772,6 +761,12 @@ final class AVTP_Bar {
 				$links .= self::row( get_home_url( $own, '/' ), 'site', 'My site' );
 			}
 			$links .= self::row( get_admin_url( self::main_id(), 'profile.php' ), 'settings', 'Settings & Smart-ID' );
+			if ( current_user_can( 'edit_posts' ) ) {
+				$links .= self::row( admin_url(), 'grid', 'Site admin' );
+				$edit   = is_singular() ? (string) get_edit_post_link( get_queried_object_id(), 'raw' ) : '';
+				$links .= $edit ? self::row( $edit, 'post', 'Edit this page' ) : '';
+			}
+			$links .= '<div class="avtp-look"><h3>Screen</h3>' . self::ways() . '</div>';
 		}
 		$links .= self::row( wp_logout_url( self::main_url() ), 'logout', 'Log out' );
 		printf(

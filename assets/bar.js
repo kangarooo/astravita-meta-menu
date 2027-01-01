@@ -104,6 +104,10 @@
 				return r.json();
 			})
 			.then(function (items) {
+				if (drop.getAttribute('data-avtp-panel') === 'notifications' && window.AVTPNews) {
+					window.AVTPNews.show(drop, items);
+					return;
+				}
 				list.replaceChildren.apply(list, items.length
 					? items.map(function (item) { return row(item, drop); })
 					: [make('p', 'avtp-note', drop.getAttribute('data-empty'))]);
@@ -159,6 +163,7 @@
 			el.setAttribute('data-value', String(count));
 			el.hidden = count === 0;
 			if (grew) {
+				document.dispatchEvent(new CustomEvent('avtp:new', { detail: { kind: kind } }));
 				el.classList.remove('is-new');
 				void el.offsetWidth; // restart the animation
 				el.classList.add('is-new');
@@ -231,7 +236,7 @@
 	}
 
 	/* ---- pin, hide ---- */
-	var attr = { avtpLeft: 'data-avtp-left', avtpRight: 'data-avtp-right' };
+	var attr = { avtpPin: 'data-avtp-left', avtpRight: 'data-avtp-right' };
 	all('[data-avtp-pin]').forEach(function (b) {
 		var key = b.getAttribute('data-avtp-pin');
 		b.setAttribute('aria-pressed', String(html.hasAttribute(attr[key])));
@@ -243,6 +248,11 @@
 			if (!on) { b.blur(); }
 		});
 	});
+	/* ---- the left side stands open at the first page of a visit, then slides in ---- */
+	if (html.hasAttribute('data-avtp-hello')) {
+		try { sessionStorage.setItem('avtpHello', '1'); } catch (e) {}
+		setTimeout(function () { html.removeAttribute('data-avtp-hello'); }, 3200); // The mouse on it keeps it open, see bar.css.
+	}
 	all('[data-avtp-sides]').forEach(function (box) {
 		box.checked = html.hasAttribute('data-avtp-sides');
 		box.addEventListener('change', function () {
@@ -266,7 +276,6 @@
 	if (find) {
 		var input = find.querySelector('input');
 		var none = apps.querySelector('.avtp-menu>.avtp-note');
-		var last = apps.querySelector('.avtp-last');
 		var plain = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
 		var filter = function () {
 			var q = plain(input.value.trim());
@@ -277,7 +286,7 @@
 				hits += hit ? 1 : 0;
 			});
 			all('.avtp-sec', apps).forEach(function (s) { s.hidden = !s.querySelector('.avtp-row:not([hidden])'); });
-			all('.avtp-create', apps).forEach(function (c) { c.hidden = !!q || (c === last && c.children.length < 2); });
+			all('.avtp-create', apps).forEach(function (c) { c.hidden = !!q; });
 			none.hidden = hits > 0;
 		};
 		find.hidden = false;
@@ -297,24 +306,6 @@
 			if (apps.open && matchMedia('(min-width:861px)').matches) { input.focus(); }
 			if (!apps.open && input.value) { input.value = ''; filter(); }
 		});
-
-		var seen = [];
-		try { seen = JSON.parse(keep('avtpLast') || '[]'); } catch (e) {}
-		if (!Array.isArray(seen)) { seen = []; }
-		var here = links.filter(function (a) { return a.classList.contains('is-active'); })[0];
-		seen.filter(function (u) { return !here || u !== here.href; }).slice(0, 4).forEach(function (u) {
-			var a = links.filter(function (l) { return l.href === u; })[0]; // Only links that are in the menu now.
-			if (a) {
-				var c = make('a', 'avtp-chip');
-				c.href = a.href;
-				c.append(a.querySelector('svg').cloneNode(true), a.querySelector('b').textContent);
-				last.appendChild(c);
-			}
-		});
-		last.hidden = last.children.length < 2;
-		if (here) {
-			keep('avtpLast', JSON.stringify([here.href].concat(seen.filter(function (u) { return u !== here.href; })).slice(0, 6)));
-		}
 	}
 
 	/* ---- today ---- */
