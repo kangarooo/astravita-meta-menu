@@ -1,6 +1,6 @@
 /*
- * Hidden menus (Alt M): the page has the whole screen. A small sign says how to open the menu.
- * Deep thinking (Alt K): one thing at a time, moved with the arrows.
+ * Hidden menus (F, or Alt M): the page has the whole screen. A small sign says how to open the menu.
+ * Deep thinking (D, or Alt K): one thing at a time, moved with the arrows.
  *   Menu:  left and right to the next one, down or Enter a level deeper, up or Esc a level back.
  *   Page:  left and right to the next part, the rest of the page goes dark; up from the top is the menu again.
  * Everything it shows is read from the menu grid, so new plugins are in it by themselves.
@@ -26,7 +26,6 @@
 		b.addEventListener('click', run);
 		return b;
 	}
-	var ALT = mac ? '⌥ ' : 'Alt ';
 
 	/* ------------------------------------------------------- hidden menus */
 
@@ -36,12 +35,12 @@
 	function only(b, what) { b.setAttribute('data-' + what + '-only', ''); return b; }
 	pill.append(
 		press('Menu', mac ? '⌘ K' : 'Ctrl K', function (e) { e.stopPropagation(); if (window.AstraVitaSearch && window.AstraVitaSearch.open) { window.AstraVitaSearch.open(''); } else { map(); } }),
-		only(press('Deep thinking', ALT + 'K', map), 'focus'),
+		only(press('Deep thinking', 'D', map), 'focus'),
 		only(press('‹', '', function () { move(-1); }), 'deep'),
 		only(where, 'deep'),
 		only(press('›', '', function () { move(1); }), 'deep'),
 		only(press('Where to', '↑', map), 'deep'),
-		press('Show the menus', ALT + 'M', function () { focus(false); })
+		press('Show the menus', 'F', function () { focus(false); })
 	);
 	pill.querySelectorAll('button').forEach(function (b) { if (b.textContent === '‹') { b.setAttribute('aria-label', 'Previous part'); } if (b.textContent === '›') { b.setAttribute('aria-label', 'Next part'); } });
 	bar.appendChild(pill);
@@ -270,6 +269,7 @@
 
 	/* --------------------------------------------------------- keys */
 
+	function oneKey() { try { return localStorage.avtpKeys !== 'off'; } catch (e) { return true; } }
 	function busy(el) {
 		return el && el.closest && (el.closest('input:not([type=button]):not([type=submit]):not([type=checkbox]),textarea,select,[contenteditable],[role=slider],[role=listbox],[role=menu],[role=radiogroup],video,audio,#avs') || el.closest('dialog,[role=dialog]'));
 	}
@@ -277,6 +277,11 @@
 		if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.code === 'KeyM' || e.code === 'KeyK') && !(e.getModifierState && e.getModifierState('AltGraph'))) {
 			e.preventDefault();
 			if (e.code === 'KeyM') { focus(!html.hasAttribute('data-avtp-focus')); } else if (dialog && dialog.open) { leave(); } else { map(); }
+			return;
+		}
+		if (oneKey() && !e.defaultPrevented && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (!busy(e.target) || (dialog && dialog.contains(e.target))) && !e.repeat && !e.isComposing && (e.code === 'KeyF' || e.code === 'KeyD') && !document.querySelector('dialog[open]:not(.avtp-deep)')) {
+			e.preventDefault();
+			if (e.code === 'KeyF') { if (dialog && dialog.open) { leave(); } focus(!html.hasAttribute('data-avtp-focus')); } else if (dialog && dialog.open) { leave(); } else { map(); }
 			return;
 		}
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || busy(e.target)) { return; }
@@ -313,6 +318,12 @@
 		if (!best && box.matches('.avtp-rail--left') && e.key === 'ArrowRight') { best = bar.querySelector('.avtp-rail--right button'); }
 		if (!best && box.matches('.avtp-rail--right') && e.key === 'ArrowLeft') { best = bar.querySelector('.avtp-rail--left .avtp-place[aria-current],.avtp-rail--left .avtp-place'); }
 		if (best) { e.preventDefault(); best.focus(); }
+	});
+
+	/* F and D can be switched off: some people steer the browser with single letters or with their voice. */
+	bar.querySelectorAll('[data-avtp-keys]').forEach(function (box) {
+		box.checked = oneKey();
+		box.addEventListener('change', function () { try { localStorage.avtpKeys = box.checked ? 'on' : 'off'; } catch (e) { /* this page only */ } });
 	});
 
 	bar.querySelectorAll('[data-avtp-focus]').forEach(function (b) { b.addEventListener('click', function () { focus(true); }); });

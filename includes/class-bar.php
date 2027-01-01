@@ -704,7 +704,8 @@ final class AVTP_Bar {
 		echo '' !== $create ? '<div class="avtp-create"><h3>Create</h3>' . $create . '</div>' : '';
 		echo $kid || self::$embed ? '' : '<div class="avtp-create avtp-last" hidden><h3>Last opened</h3></div>';
 		echo '<div class="avtp-links">' . $links . '</div><p class="avtp-note" hidden>Nothing in the menu has this name. Press Enter to search the whole site.</p>';
-		echo $kid || self::$embed ? '' : '<div class="avtp-create avtp-ways"><button type="button" class="avtp-chip" data-avtp-focus>' . self::icon( 'wide' ) . 'Hide the menus<kbd>Alt M</kbd></button><button type="button" class="avtp-chip" data-avtp-deep>' . self::icon( 'deep' ) . 'Deep thinking<kbd>Alt K</kbd></button></div>';
+		echo $kid || self::$embed ? '' : '<div class="avtp-create avtp-ways"><button type="button" class="avtp-chip" data-avtp-focus>' . self::icon( 'wide' ) . 'Full screen<kbd>F</kbd></button><button type="button" class="avtp-chip" data-avtp-deep>' . self::icon( 'deep' ) . 'Deep thinking<kbd>D</kbd></button></div>';
+		echo $kid || self::$embed ? '' : '<label class="avtp-switch"><input type="checkbox" checked data-avtp-keys><span>Short keys: F full screen, D deep thinking</span></label>';
 		echo AVTP_Sides::places() ? '<label class="avtp-switch"><input type="checkbox" checked data-avtp-sides><span>Side menus on wide screens</span></label>' : '';
 		echo '</div></details>';
 		// phpcs:enable
@@ -734,7 +735,7 @@ final class AVTP_Bar {
 		if ( ! $kid && ! self::$embed ) {
 			AVTP_Sides::star_button();
 			AVTP_Sides::share_button();
-			echo '<button type="button" class="avtp-round avtp-hide" data-avtp-focus title="Hide the menus (Alt M)" aria-label="Hide the menus">' . self::icon( 'wide' ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
+			echo '<button type="button" class="avtp-round avtp-hide" data-avtp-focus title="Full screen, without the menus (F)" aria-label="Full screen, without the menus">' . self::icon( 'wide' ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG.
 		}
 		if ( ! is_user_logged_in() ) {
 			self::render_grid( $kid, $items );

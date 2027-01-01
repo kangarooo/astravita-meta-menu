@@ -122,3 +122,6 @@ For plugins: filters `astravita_today`, `avtp_wheel`, `avtp_share`, `avtp_show_s
 - Visitors have the same side of places as members, on every page but the front page. On wide screens the names are open until somebody closes the side.
 - Visitors do not see WordPress's own grey bar: it repeated Log in and Join.
 - Groups are in the menu even when the menu in wp-admin forgot them. Share has its name beside the picture.
+
+## 0.11.0
+**F**: full screen without the menus. **D**: deep thinking. They work when nobody is typing, on every keyboard layout, and can be switched off in the menu grid. Alt M and Alt K still work. Ctrl F stays what it is in every browser: find on the page.
