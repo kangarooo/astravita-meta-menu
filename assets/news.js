@@ -143,9 +143,20 @@
 	}
 	var seen = {}, now = Math.floor(Date.now() / 1000);
 	try { seen = JSON.parse(localStorage.getItem('avtpSeen') || '{}') || {}; } catch (e) {}
-	places.forEach(function (a) { if (a.hasAttribute('aria-current')) { seen[a.getAttribute('data-avtp-icon')] = now; } });
 	if (!seen.from) { seen.from = now - 7 * 86400; } // The first time: what came this week.
-	try { localStorage.setItem('avtpSeen', JSON.stringify(seen)); } catch (e) {}
+	/** The place that is open has been seen. A page that is only made ready in advance has not. */
+	function here() {
+		places.forEach(function (a) {
+			if (!a.hasAttribute('aria-current')) { return; }
+			seen[a.getAttribute('data-avtp-icon')] = Math.floor(Date.now() / 1000);
+			a.classList.remove('has-new');
+			var b = a.querySelector('.avtp-badge');
+			if (b) { b.hidden = true; }
+		});
+		try { localStorage.setItem('avtpSeen', JSON.stringify(seen)); } catch (e) {}
+	}
+	if (document.prerendering) { document.addEventListener('prerenderingchange', here, { once: true }); } else { here(); }
+	window.addEventListener('astravita:page', here);
 	(window.requestIdleCallback || function (f) { setTimeout(f, 800); })(function () {
 		call('news').then(function (d) {
 			places.forEach(function (a) {

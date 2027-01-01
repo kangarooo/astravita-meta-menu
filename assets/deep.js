@@ -329,6 +329,11 @@
 	bar.querySelectorAll('[data-avtp-focus]').forEach(function (b) { b.addEventListener('click', function () { focus(true); }); });
 	bar.querySelectorAll('[data-avtp-deep]').forEach(function (b) { b.addEventListener('click', map); });
 	if (html.hasAttribute('data-avtp-focus')) { wake(); }
+	/* The theme opened another page without a reload: go on there. */
+	window.addEventListener('astravita:page', function () {
+		if (html.hasAttribute('data-avtp-focus')) { wake(); }
+		if (tab.get('avtpDeep') === 'page') { setTimeout(function () { page(true); }, 250); }
+	});
 	if (html.hasAttribute('data-avtp-deep')) {
 		var begin = function () { setTimeout(function () { page(true); }, 250); };
 		if (document.readyState === 'complete') { begin(); } else { window.addEventListener('load', begin, { once: true }); }

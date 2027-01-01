@@ -132,3 +132,8 @@ For plugins: filters `astravita_today`, `avtp_wheel`, `avtp_share`, `avtp_show_s
 - **Bell:** who did it with a face, New and Earlier, All and Unread, "Mark all as read". A friend request is answered right there. Messages are only in the messages list. Something new pops out in the corner.
 - Pages that a shop makes (cart, checkout, my-account) do not go into the menu by themselves.
 - Test: `python3 tests/menu.py "<wp-cli>" http://127.0.0.1:8899`.
+
+## 0.16.0: from site to site at once
+- **Between the sites of the network** (`astravita.pro`, `name.astravita.pro`) the page is made ready while the mouse rests on its link (`assets/go.js`), and shows at once in Chrome and Edge. Sites answer with the header `Supports-Loading-Mode: credentialed-prerender`. Never for links that log in or out, pay, change something or mark things as read.
+- **On a site with another theme** links within the site are made ready too, pages fade into each other and the bar stands still.
+- **With the AstraVita theme** pages open without a reload: deep thinking goes on there (event `astravita:page`), and a place counts as seen only when it is really open.

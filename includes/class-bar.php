@@ -138,6 +138,7 @@ final class AVTP_Bar {
 	public static function init(): void {
 		add_action( 'after_setup_theme', array( __CLASS__, 'register_menu' ), 20 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
+		add_action( 'template_redirect', array( __CLASS__, 'may_prepare' ) );
 		add_action( 'login_enqueue_scripts', array( __CLASS__, 'assets' ), 30 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'look' ), 40 ); // After the theme's own.
 		add_action( 'login_enqueue_scripts', array( __CLASS__, 'look' ), 40 );
@@ -232,6 +233,13 @@ final class AVTP_Bar {
 		if ( ! is_user_logged_in() && is_main_site() ) { // See who() and the end of bar.js.
 			wp_localize_script( 'avtp-bar', 'AVTPWHO', array( 'url' => admin_url( 'admin-ajax.php?action=avtp_who' ) ) );
 		}
+		if ( is_multisite() ) { // Between the sites of the network.
+			wp_enqueue_script( 'avtp-go', AVTP_URL . 'assets/go.js', array( 'avtp-bar' ), AVTP_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
+			wp_localize_script( 'avtp-go', 'AVTP_GO', array( 'host' => (string) wp_parse_url( get_home_url( self::main_id(), '/' ), PHP_URL_HOST ) ) );
+			if ( ! function_exists( 'astravita_ajax_on' ) ) { // Another theme: pages fade into each other, and the bar stands still.
+				wp_add_inline_style( 'avtp-bar', '@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}#avtp-bar{view-transition-name:avtp-bar}}' );
+			}
+		}
 		if ( ! self::is_kid() ) {
 			wp_enqueue_script( 'avtp-deep', AVTP_URL . 'assets/deep.js', array( 'avtp-bar' ), AVTP_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
 		}
@@ -250,6 +258,13 @@ final class AVTP_Bar {
 					'interval' => (int) apply_filters( 'avtp_counts_interval', 30 ) * 1000,
 				)
 			);
+		}
+	}
+
+	/** Sites of the network may make each other's pages ready before the click (assets/go.js). Browsers allow it only to sites of the same domain. */
+	public static function may_prepare(): void {
+		if ( is_multisite() && ! headers_sent() && self::active() ) {
+			header( 'Supports-Loading-Mode: credentialed-prerender' );
 		}
 	}
 
