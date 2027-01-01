@@ -70,6 +70,7 @@ final class AVTP_Bar {
 
 	/** 24×24 stroke icons. */
 	const ICONS = array(
+		'info'     => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.010"/>',
 		'home'     => '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
 		'activity' => '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
 		'members'  => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.4 0 4 1.5 4.5 4"/>',
@@ -674,6 +675,15 @@ final class AVTP_Bar {
 		return $out;
 	}
 
+	/** The front page, which tells what AstraVita is. Members begin at the feed, so nothing else leads them there. */
+	public static function welcome(): string {
+		return add_query_arg( 'welcome', '', get_home_url( self::main_id(), '/' ) );
+	}
+
+	private static function about(): string {
+		return self::row( self::welcome(), 'info', 'About AstraVita', 'Front page and how to begin', did_action( 'wp' ) && is_main_site() && is_front_page() );
+	}
+
 	private static function render_grid( bool $kid, array $items ): void {
 		$links = '';
 		foreach ( self::sections( $items ) as $name => $rows ) {
@@ -683,10 +693,16 @@ final class AVTP_Bar {
 				if ( self::is_home( $url ) && ! $kid ) {
 					continue; // The logo.
 				}
+				if ( 'AstraVita' === $name && ! $kid && str_ends_with( untrailingslashit( (string) wp_parse_url( $url, PHP_URL_PATH ) ), '/about' ) ) {
+					continue; // The front page below says it all, and leads to the long text.
+				}
 				$links .= self::row( $url, (string) $item['icon'], (string) $item['label'], (string) $item['about'], self::is_current( $url, self::is_home( $url ) ) );
 			}
+			$links .= 'AstraVita' === $name && ! $kid ? self::about() : '';
 			$links .= '</section>';
+			$about  = ( $about ?? false ) || 'AstraVita' === $name;
 		}
+		$links .= $kid || ! empty( $about ) ? '' : '<section class="avtp-sec avtp-sec--astravita"><h3>AstraVita</h3>' . self::about() . '</section>';
 		$create = ''; // What a member can make is behind the star.
 		$user_id = get_current_user_id();
 		if ( $user_id && ! $kid && is_multisite() && class_exists( 'AVID_Multisite' ) && ! AVID_Multisite::own_site_id( $user_id ) && AVID_Multisite::may_create_site( $user_id ) ) {

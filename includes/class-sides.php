@@ -215,6 +215,8 @@ final class AVTP_Sides {
 				}
 				$out .= '</div>';
 			}
+			$here = is_front_page();
+			$out .= '<div class="avtp-part avtp-sec--about" role="group" aria-label="AstraVita"><a class="avtp-place" style="--i:' . $n . '" data-avtp-icon="info" href="' . esc_url( AVTP_Bar::welcome() ) . '"' . ( $here ? ' aria-current="page"' : '' ) . '><i class="avtp-tile">' . AVTP_Bar::icon( 'info' ) . '</i><span><b>About AstraVita</b><small>Front page and how to begin</small></span></a></div>';
 			$out .= '</div>' . self::pin( 'avtpPin', 'Keep this menu open' ) . '</div>';
 		}
 		if ( $in ) {
