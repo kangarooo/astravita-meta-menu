@@ -31,7 +31,7 @@ final class AVTP_Bar {
 
 	/** Sections of the menu grid, by icon; also the order inside a section. */
 	const SECTIONS = array(
-		'People'          => array( 'home', 'activity', 'members', 'groups', 'pages', 'links', 'talents', 'meetzy' ),
+		'People'          => array( 'home', 'activity', 'members', 'groups', 'pages', 'links', 'websites', 'talents', 'meetzy' ),
 		'Life Game'       => array( 'projects', 'medals', 'votes', 'contests', 'events', 'theatre', 'learn' ),
 		'Market and help' => array( 'market', 'shop', 'needs' ),
 		'You'             => array( 'site' ),
@@ -49,6 +49,7 @@ final class AVTP_Bar {
 		'groups'   => 'Join people with the same interests',
 		'pages'    => 'Groups, parties, NGOs and businesses',
 		'links'    => 'One page with all your links',
+		'websites' => 'Websites that members made',
 		'talents'  => 'People for films, photos and stage',
 		'meetzy'   => 'Meet people through short games',
 		'medals'   => 'Do quests and collect medals',
@@ -79,6 +80,7 @@ final class AVTP_Bar {
 		'votes'    => '<path d="M4 11h16v9H4z"/><path d="M8 11l3-7 5 2-2 5"/>',
 		'shop'     => '<path d="M4 7h16l-1.5 12h-13z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
 		'site'     => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/>',
+		'websites' => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.500 6.500h.01M9.500 6.500h.01"/><path d="M8 16l3-3.500 2 2 3-3"/>',
 		'plus'     => '<path d="M12 5v14M5 12h14"/>',
 		'chat'     => '<path d="M4 5h16v11H9l-5 4z"/>',
 		'bell'     => '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
@@ -363,6 +365,9 @@ final class AVTP_Bar {
 				}
 				if ( '' !== $path && isset( $have[ $key ] ) && $have[ $key ] !== $path ) {
 					continue; // The shorter address was found first, see below.
+				}
+				if ( 'websites' === $path ) {
+					$item['icon'] = 'websites'; // Not the same picture as "Link pages".
 				}
 				if ( 'star' === ( $item['icon'] ?? 'star' ) ) {
 					$item['icon'] = self::icon_for( (string) $item['url'] );

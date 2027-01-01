@@ -364,3 +364,15 @@ html[data-avtp-focus] #avtp-bar>.avtp-pop{display:flex!important}
 @keyframes avtp-out{from{opacity:0;transform:translateY(-10px) scale(.96)}}
 @keyframes avtp-in{from{opacity:0;transform:translateX(-40px)}}
 @media (max-width:640px){#avtp-bar .avtp-live .avtp-menu{width:auto}#avtp-bar .avtp-pop{left:12px}}
+
+/* Many places on a low screen: smaller tiles, and a soft edge that says there is more */
+@media (max-height:1020px){
+	#avtp-bar .avtp-rail--left .avtp-scroll{padding:6px 8px}
+	#avtp-bar .avtp-rail--left .avtp-place{min-height:39px;padding:1px 6px;gap:14px}
+	#avtp-bar .avtp-tile{width:36px;height:36px;border-radius:12px}
+	#avtp-bar .avtp-rail--left .avtp-tile svg{width:21px;height:21px}
+	#avtp-bar .avtp-rail--left .avtp-part{margin-top:5px;padding-top:5px}
+	#avtp-bar .avtp-rail--left .avtp-place b{font-size:14.5px;line-height:1.15}
+	#avtp-bar .avtp-rail--left .avtp-place small{font-size:12px;line-height:1.2}
+}
+#avtp-bar .avtp-rail--left .avtp-scroll{-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent);padding-bottom:18px}
