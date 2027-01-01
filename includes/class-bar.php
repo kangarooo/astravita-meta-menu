@@ -358,6 +358,9 @@ final class AVTP_Bar {
 				if ( preg_match( '~(^|/)(wp-login\.php|wp-signup\.php|register|activate|cart|checkout|my-account)(-\d+)?$~', $path ) ) { // Also pages that a shop makes for itself.
 					continue;
 				}
+				if ( 'shop' === $path && 'yes' === get_blog_option( self::main_id(), 'woocommerce_coming_soon' ) ) {
+					continue; // Not before the shop is open.
+				}
 				if ( '' !== $path && isset( $have[ $key ] ) && $have[ $key ] !== $path ) {
 					continue; // The shorter address was found first, see below.
 				}
