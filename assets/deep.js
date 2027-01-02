@@ -1,8 +1,8 @@
 /*
- * Hidden menus (F, or Alt M): the page has the whole screen. A small sign says how to open the menu.
- * Deep thinking (D, or Alt K): one thing at a time, moved with the arrows.
- *   Menu:  left and right to the next one, down or Enter a level deeper, up or Esc a level back.
- *   Page:  left and right to the next part, the rest of the page goes dark; up from the top is the menu again.
+ * Hidden menus (type F and Enter, or Alt M): the page has the whole screen. A small sign says how to open the menu.
+ * Deep thinking (type D and Enter, or Alt K): one thing at a time, moved with the arrows, the wheel or a finger.
+ *   Menu:  left and right to the next one, down or Enter a level deeper, up or Esc a level back. Typing finds a place.
+ *   Page:  left and right to the next part, the rest of the page goes dark; Esc is the menu again. Typing opens the search.
  * Everything it shows is read from the menu grid, so new plugins are in it by themselves.
  */
 (function () {
@@ -35,12 +35,12 @@
 	function only(b, what) { b.setAttribute('data-' + what + '-only', ''); return b; }
 	pill.append(
 		press('Menu', mac ? '⌘ K' : 'Ctrl K', function (e) { e.stopPropagation(); if (window.AstraVitaSearch && window.AstraVitaSearch.open) { window.AstraVitaSearch.open(''); } else { map(); } }),
-		only(press('Deep thinking', 'D', map), 'focus'),
+		only(press('Deep thinking', 'D ↵', map), 'focus'),
 		only(press('‹', '', function () { move(-1); }), 'deep'),
 		only(where, 'deep'),
 		only(press('›', '', function () { move(1); }), 'deep'),
-		only(press('Where to', '↑', map), 'deep'),
-		press('Show the menus', 'F', function () { focus(false); })
+		only(press('Where to', 'Esc', map), 'deep'),
+		press('Show the menus', 'Esc', function () { focus(false); })
 	);
 	pill.querySelectorAll('button').forEach(function (b) { if (b.textContent === '‹') { b.setAttribute('aria-label', 'Previous part'); } if (b.textContent === '›') { b.setAttribute('aria-label', 'Next part'); } });
 	bar.appendChild(pill);
@@ -85,7 +85,7 @@
 
 	/* -------------------------------------------------- deep: the menu */
 
-	var dialog, ring, path, keys, level = [], at = 0, up = [];
+	var dialog, ring, path, keys, level = [], at = 0, up = [], asked = '';
 	function tree() {
 		var out = [];
 		bar.querySelectorAll('.avtp-links .avtp-sec').forEach(function (s) {
@@ -112,7 +112,13 @@
 		bar.appendChild(dialog);
 		dialog.addEventListener('cancel', function (e) { e.preventDefault(); back(); });
 		dialog.addEventListener('keydown', function (e) {
-			if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+			if (e.metaKey || e.ctrlKey !== e.altKey || e.isComposing) { return; }
+			if (oneKey() && Array.from(e.key).length === 1 && (/[\p{L}\p{N}]/u.test(e.key) || (asked && e.key === ' ')) || asked && e.key === 'Backspace') { // Typed: the places with this name.
+				e.preventDefault();
+				e.stopPropagation();
+				ask(e.key === 'Backspace' ? asked.slice(0, -1) : asked + e.key);
+				return;
+			}
 			var run = { ArrowLeft: function () { turn(-1); }, ArrowRight: function () { turn(1); }, ArrowDown: deeper, ArrowUp: function () { if (up.length) { back(); } }, Home: function () { turn(-at); }, End: function () { turn(level.length - 1 - at); } }[e.key];
 			if (run) { e.preventDefault(); e.stopPropagation(); run(); }
 		});
@@ -133,6 +139,15 @@
 		}, { passive: false });
 	}
 	var swiped = false;
+	function ask(text) {
+		if (!window.AstraVitaSearch || !window.AstraVitaSearch.find) { return; }
+		asked = text;
+		if (!text.trim()) { asked = ''; top(); return; }
+		up = [{ level: tree(), at: 0 }];
+		level = window.AstraVitaSearch.find(text);
+		at = 0;
+		draw();
+	}
 	function draw() {
 		ring.replaceChildren.apply(ring, level.map(function (n, i) {
 			var el = make(n.url ? 'a' : 'button');
@@ -152,7 +167,7 @@
 		path.replaceChildren();
 		var trail = up.concat([{ level: level, at: at }]);
 		trail.forEach(function (t, i) {
-			var b = press(i ? trail[i - 1].level[trail[i - 1].at].name : 'AstraVita', '', function () { while (up.length > i) { back(); } });
+			var b = press(i && asked && i === trail.length - 1 ? '“' + asked + '”' : i ? trail[i - 1].level[trail[i - 1].at].name : 'AstraVita', '', function () { while (up.length > i) { back(); } });
 			if (i === trail.length - 1) { b.setAttribute('aria-current', 'true'); }
 			path.append(b);
 		});
@@ -181,7 +196,10 @@
 	}
 	function deeper() {
 		var n = level[at];
+		if (!n) { return; }
+		if (n.run) { leave(); n.run(); return; }
 		if (n.kids) {
+			asked = '';
 			up.push({ level: level, at: at });
 			level = n.kids;
 			at = Math.max(0, level.findIndex(function (k) { return k.here; }));
@@ -197,6 +215,7 @@
 	}
 	function back() {
 		var t = up.pop();
+		asked = '';
 		if (!t) { leave(); return; }
 		level = t.level;
 		at = t.at;
@@ -212,11 +231,15 @@
 		if (dialog.open) { return; }
 		page(false);
 		if (!html.hasAttribute('data-avtp-focus')) { focus(true); }
-		up = [];
+		asked = '';
 		dialog.classList.remove('is-going');
+		dialog.showModal();
+		top();
+	}
+	function top() {
+		up = [];
 		level = tree();
 		at = Math.max(0, level.findIndex(function (s) { return s.kids.some(function (k) { return k.here; }); }));
-		dialog.showModal();
 		if (level[at].kids.some(function (k) { return k.here; })) { deeper(); } else { draw(); }
 	}
 
@@ -224,7 +247,7 @@
 
 	var parts = [], part = 0, later = 0;
 	var quiet = matchMedia('(prefers-reduced-motion:reduce)');
-	var OWN = '#avtp-bar,#avs,#avs-tip,#wpadminbar,dialog,script,style,link,template,noscript,.avtp-burst,.page-wait';
+	var OWN = '#avtp-bar,#avs,#avs-tip,#wpadminbar,.look-switch,dialog,script,style,link,template,noscript,.avtp-burst,.page-wait';
 	/** How much may move here: 0 nothing, 1 a fade, 2 a little, 3 everything. */
 	function lively() {
 		var d = html.dataset;
@@ -243,7 +266,9 @@
 	/** The page as parts of about one screen. A box is opened up as long as it is much higher than the screen, or has a side column. */
 	function split(el, deep) {
 		var kids = kidsOf(el).filter(function (k) { return big(k) && !decor(k); });
-		if (deep > 9 || !kids.length || (deep && getComputedStyle(el).position === 'sticky')) { return [[el]]; }
+		if (deep > 16 || !kids.length || (deep && getComputedStyle(el).position === 'sticky')) { return [[el]]; }
+		if (el.matches('ul,ol') && el.querySelector(':scope>.activity-item')) { return kids.map(function (k) { return [k]; }); } // A feed: one post at a time.
+		if (el.querySelectorAll('.activity-item').length > 1) { return kids.reduce(function (out, k) { return out.concat(k.querySelector('.activity-item') ? split(k, deep + 1) : [[k]]); }, []); }
 		if (el.querySelector('aside') && deep < 6) { return kids.reduce(function (out, k) { return out.concat(split(k, deep + 1)); }, []); }
 		if ((el.offsetHeight < innerHeight * 0.9 && deep > 1) || /^(FORM|TABLE|FIGURE|P|UL|OL|DL|ASIDE)$/.test(el.tagName) && el.offsetHeight < innerHeight * 1.6) { return [[el]]; }
 		return kids.reduce(function (out, k) { return out.concat(k.offsetHeight > innerHeight * 0.9 || kids.length === 1 ? split(k, deep + 1) : [[k]]); }, []);
@@ -253,8 +278,10 @@
 		var raw = split(main, 0).filter(function (g) { return !g[0].closest('#avtp-bar,.site-footer,footer,script,style'); });
 		parts = [];
 		raw.forEach(function (g) { // Small ones, such as a title and its text, stay together.
+			if (g[0].matches('.activity-item')) { parts.push(g); return; }
 			var last = parts[parts.length - 1], from = last && last[0].getBoundingClientRect().top, to = g[0].getBoundingClientRect().bottom;
-			if (last && to > from && to - from < innerHeight * 0.8 && !/^(H[12]|ASIDE)$/.test(g[0].tagName) && last[0].tagName !== 'ASIDE') { last.push(g[0]); } else { parts.push(g); }
+			if (last && last.length === 1 && /^H[1-4]$/.test(last[0].tagName) && g[0].tagName !== 'ASIDE') { last.push(g[0]); return; } // A title is never alone.
+			if (last && !last[0].matches('.activity-item') && to > from && to - from < innerHeight * 0.8 && !/^(H[12]|ASIDE)$/.test(g[0].tagName) && last[0].tagName !== 'ASIDE') { last.push(g[0]); } else { parts.push(g); }
 		});
 	}
 	function clear() {
@@ -287,8 +314,13 @@
 		paper: function (c, r) { c.strokeStyle = '#2b3a78'; c.lineWidth = 1.8; c.lineCap = 'round'; c.beginPath(); for (var i = 0; i < 6; i++) { var a = i * Math.PI * 0.8 - Math.PI / 2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.stroke(); },
 		woven: function (c, r) { c.strokeStyle = '#a3182b'; c.lineWidth = r * 0.42; c.lineCap = 'round'; c.beginPath(); c.moveTo(-r * 0.7, -r * 0.7); c.lineTo(r * 0.7, r * 0.7); c.moveTo(r * 0.7, -r * 0.7); c.lineTo(-r * 0.7, r * 0.7); c.stroke(); },
 		amber: function (c, r) { c.fillStyle = '#e08a14'; c.beginPath(); c.ellipse(0, 0, r, r * 0.74, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,240,200,.75)'; c.beginPath(); c.ellipse(-r * 0.3, -r * 0.28, r * 0.3, r * 0.16, -0.5, 0, 7); c.fill(); },
-		aero: function (c, r) { r *= 1.2; c.fillStyle = 'rgba(120,205,250,.38)'; c.strokeStyle = 'rgba(20,130,205,.85)'; c.lineWidth = 1.4; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-r * 0.3, -r * 0.4, r * 0.34, r * 0.18, -0.6, 0, 7); c.fill(); }
+		aero: function (c, r) { r *= 1.2; c.fillStyle = 'rgba(120,205,250,.38)'; c.strokeStyle = 'rgba(20,130,205,.85)'; c.lineWidth = 1.4; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-r * 0.3, -r * 0.4, r * 0.34, r * 0.18, -0.6, 0, 7); c.fill(); },
+		terminal: function (c, r) { sign(c, r, '*', '#ffb000'); },
+		matrix: function (c, r) { sign(c, r, 'ｱｶｻﾀﾅﾊﾏﾔﾗﾜ01'.charAt(Math.floor(r * 97) % 12), '#3dff7c'); },
+		linux: function (c, r) { c.fillStyle = '#3b3a42'; c.fillRect(-r, -r * 0.75, r * 2, r * 1.5); c.fillStyle = '#e9541f'; c.beginPath(); c.arc(r * 0.6, -r * 0.35, r * 0.24, 0, 7); c.fill(); },
+		windows: function (c, r) { c.fillStyle = '#000'; c.fillRect(-r - 1, -r * 0.75 - 1, r * 2 + 2, r * 1.5 + 2); c.fillStyle = '#c0c0c0'; c.fillRect(-r, -r * 0.75, r * 2, r * 1.5); c.fillStyle = '#000080'; c.fillRect(-r, -r * 0.75, r * 2, r * 0.5); }
 	};
+	function sign(c, r, text, colour) { c.fillStyle = colour; c.font = '700 ' + Math.round(r * 2.4) + 'px ui-monospace,monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, 0); }
 	/** They fly in from all over the screen and settle on the edge of the part, which comes out of the depth there. */
 	var burst = null;
 	function gather(box, many) {
@@ -337,7 +369,7 @@
 			if (r.top > innerHeight || r.bottom < 0 || n > 15) { return; }
 			el.animate(
 				[{ opacity: 0, transform: 'perspective(1000px) translate3d(' + side * 90 + 'px,46px,-460px) rotateY(' + side * -16 + 'deg) rotateX(14deg)' }, { opacity: 1, offset: 0.6 }, {}],
-				{ duration: 760, delay: 160 + n++ * 60, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }
+				{ duration: 560, delay: 40 + Math.min(n++, 7) * 38, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }
 			);
 		});
 	}
@@ -346,8 +378,10 @@
 		clearTimeout(later);
 		if (!parts.length) { clear(); html.setAttribute('data-avtp-ready', ''); return; }
 		part = Math.max(0, Math.min(parts.length - 1, part));
-		where.textContent = (part + 1) + ' of ' + parts.length;
-		var g = parts[part];
+		var g = parts[part], title = g.map(function (el) { return el.matches('h1,h2,h3') ? el : el.querySelector('h1,h2,h3'); }).filter(Boolean)[0], name = title ? (title.getAttribute('aria-label') || title.innerText || title.textContent).trim().split('\n')[0].replace(/\s+/g, ' ') : '';
+		where.replaceChildren(make('b', '', (part + 1) + ' of ' + parts.length), make('span', '', name.length > 34 ? name.slice(0, 32) + '…' : name));
+		pill.style.setProperty('--p', (part + 1) / parts.length);
+		g.forEach(function (el) { [el].concat(Array.prototype.slice.call(el.querySelectorAll('.reveal'))).forEach(function (r) { if (r.classList.contains('reveal')) { r.classList.add('is-in'); } }); }); // Waiting to be scrolled to.
 		if (!now && lively()) { shade([]); }
 		later = setTimeout(function () {
 			if (!html.hasAttribute('data-avtp-deep')) { return; }
@@ -356,7 +390,7 @@
 			scrollTo({ top: scrollY + top - (end - top > innerHeight * 0.96 ? 0 : Math.max(24, (innerHeight - 64 - (end - top)) / 2)), behavior: 'instant' });
 			html.setAttribute('data-avtp-ready', '');
 			if (!now) { arrive(g, by); }
-		}, !now && lively() && html.hasAttribute('data-avtp-ready') ? 190 : 0);
+		}, !now && lively() && html.hasAttribute('data-avtp-ready') ? 130 : 0);
 	}
 	function page(on) {
 		html.toggleAttribute('data-avtp-deep', on);
@@ -390,11 +424,6 @@
 			if (e.code === 'KeyM') { focus(!html.hasAttribute('data-avtp-focus')); } else if (dialog && dialog.open) { leave(); } else { map(); }
 			return;
 		}
-		if (oneKey() && !e.defaultPrevented && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (!busy(e.target) || (dialog && dialog.contains(e.target))) && !e.repeat && !e.isComposing && (e.code === 'KeyF' || e.code === 'KeyD') && !document.querySelector('dialog[open]:not(.avtp-deep)')) {
-			e.preventDefault();
-			if (e.code === 'KeyF') { if (dialog && dialog.open) { leave(); } focus(!html.hasAttribute('data-avtp-focus')); } else if (dialog && dialog.open) { leave(); } else { map(); }
-			return;
-		}
 		if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || busy(e.target)) { return; }
 		if (html.hasAttribute('data-avtp-deep') && parts.length) {
 			var g = parts[part], top = g[0].getBoundingClientRect().top, end = g[g.length - 1].getBoundingClientRect().bottom;
@@ -412,6 +441,71 @@
 			focus(false);
 		}
 	});
+
+	/* The wheel and a finger go to the next part too: around the lit one there is nothing to scroll to. */
+	var rolled = 0, touch = null;
+	function edge(by) {
+		var g = parts[part];
+		if (!g) { return false; }
+		return by > 0 ? g[g.length - 1].getBoundingClientRect().bottom <= innerHeight - 20 : g[0].getBoundingClientRect().top >= 0;
+	}
+	function inPage(e) { return html.hasAttribute('data-avtp-deep') && parts.length && !(e.target.closest && e.target.closest('dialog,#avs,#avtp-bar,textarea,select')); }
+	window.addEventListener('wheel', function (e) {
+		if (!inPage(e) || e.ctrlKey || Math.abs(e.deltaY) < 4) { return; }
+		var by = e.deltaY > 0 ? 1 : -1;
+		if (!edge(by)) { return; }
+		e.preventDefault();
+		if (Date.now() - rolled < 650) { return; }
+		rolled = Date.now();
+		move(by);
+	}, { passive: false });
+	document.addEventListener('touchstart', function (e) { touch = inPage(e) && e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY, edge(1), edge(-1)] : null; }, { passive: true });
+	document.addEventListener('touchmove', function (e) {
+		if (!touch || !e.cancelable) { return; }
+		var dy = e.touches[0].clientY - touch[1];
+		if (dy < 0 ? touch[2] : touch[3]) { e.preventDefault(); }
+	}, { passive: false });
+	document.addEventListener('touchend', function (e) {
+		if (!touch) { return; }
+		var t = e.changedTouches[0], dx = t.clientX - touch[0], dy = t.clientY - touch[1], was = touch;
+		touch = null;
+		if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) { move(dx < 0 ? 1 : -1); } else if (Math.abs(dy) > 50 && (dy < 0 ? was[2] : was[3])) { move(dy < 0 ? 1 : -1); }
+	}, { passive: true });
+
+	/* For the search menu: typed and chosen like a place. */
+	(window.AstraVitaCommands = window.AstraVitaCommands || []).push(function () {
+		var on = html.hasAttribute('data-avtp-focus');
+		return [
+			{ title: on ? 'Show the menus' : 'Full screen', about: on ? 'Back to the page with its menus' : 'The page without the menus', icon: 'wide', shortcut: 'f', keywords: 'full screen, hide menus, focus, pilnekrāns, paslēpt izvēlni', command: true, run: function () { focus(!on); } },
+			{ title: 'Deep thinking', about: 'One thing at a time', icon: 'deep', shortcut: 'd', keywords: 'focus, read, think, dziļā domāšana, lasīt', command: true, run: map }
+		];
+	});
+
+	/* The first visit: a few parts of this page light up one after the other, without the full screen. */
+	window.AstraVitaDeep = {
+		open: map,
+		demo: function (done) {
+			if (html.hasAttribute('data-avtp-focus') || !lively()) { done(); return null; }
+			var y = scrollY, i = 0, t;
+			html.setAttribute('data-avtp-demo', '');
+			html.setAttribute('data-avtp-deep', '');
+			cut();
+			part = 0;
+			function end() {
+				clearTimeout(t);
+				if (!html.hasAttribute('data-avtp-demo')) { return; }
+				page(false);
+				html.removeAttribute('data-avtp-demo');
+				scrollTo({ top: y, behavior: 'instant' });
+				done();
+			}
+			var many = Math.min(3, parts.length);
+			if (!many) { end(); return null; }
+			show(0);
+			t = setTimeout(function next() { i++; if (i >= many) { end(); return; } part = i; show(1); t = setTimeout(next, 1700); }, 1700);
+			return end;
+		}
+	};
 
 	/* In the menus themselves: the arrows go to the nearest link in that direction. */
 	bar.addEventListener('keydown', function (e) {
@@ -431,7 +525,7 @@
 		if (best) { e.preventDefault(); best.focus(); }
 	});
 
-	/* F and D can be switched off: some people steer the browser with single letters or with their voice. */
+	/* Typing anywhere can be switched off: some people steer the browser with single letters or with their voice. */
 	bar.querySelectorAll('[data-avtp-keys]').forEach(function (box) {
 		box.checked = oneKey();
 		box.addEventListener('change', function () { try { localStorage.avtpKeys = box.checked ? 'on' : 'off'; } catch (e) { /* this page only */ } });

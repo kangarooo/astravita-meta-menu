@@ -20,7 +20,7 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		var el = make('span', 'avs-ico');
 		var extra = '';
 		addons().forEach(function (a) { extra = a.icons && a.icons[name] || extra; });
-		el.innerHTML = extra || cfg.icons[name] || cfg.icons.page; // Fixed SVG from the plugins.
+		el.innerHTML = extra || cfg.icons[name] || (/^<svg/.test(name) ? name : cfg.icons.page); // Fixed SVG from the plugins.
 		return el;
 	}
 	/** Lower case, without marks: "Ziņas" → "zinas". */
@@ -78,15 +78,31 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		}
 		return total;
 	}
+	/** Things the page can do, such as the full screen or another design. Functions that return rows with "run". */
+	function commands() {
+		if (outside) { return []; }
+		return (window.AstraVitaCommands || []).reduce(function (all, f) {
+			try { return all.concat(f() || []); } catch (err) { if (window.console) { console.error(err); } return all; }
+		}, []);
+	}
+	/** The keys of a shortcut, "g m" → "gm". Those with Ctrl or Alt are not typed. */
+	function typedKeys(row) {
+		return row.shortcut && row.shortcut.indexOf('+') < 0 ? row.shortcut.replace(/\s+/g, '') : '';
+	}
+	/** Typing the keys of a shortcut chooses its line; the first one shows all that begin with it. */
 	function found(words) {
-		var out = [];
-		cfg.sections.forEach(function (section) {
-			section.rows.forEach(function (row) {
-				var s = score(row, words);
-				if (s) { out.push({ row: row, s: s, n: out.length }); }
-			});
+		var out = [], all = commands(), typed = words.join(''), seen = {}, many = false;
+		cfg.sections.forEach(function (section) { all = all.concat(section.rows); });
+		addons().forEach(function (a) { all = all.concat(!outside && callAddon(a, 'shortcuts') || []); });
+		all.forEach(function (row) {
+			var id = row.title + '|' + (row.url || ''), k = typed.length < 4 && typedKeys(row), s = score(row, words);
+			if (k && k === typed) { s += 100; } else if (k && k.indexOf(typed) === 0) { s = 20; many = true; }
+			if (s && !seen[id]) { seen[id] = 1; out.push({ row: row, s: s, n: out.length }); }
 		});
-		return out.sort(function (a, b) { return b.s - a.s || a.n - b.n; }).slice(0, 8).map(function (x) { return x.row; });
+		out = out.sort(function (a, b) { return b.s - a.s || a.n - b.n; }).slice(0, many ? 20 : out[0] && out[0].row.command && !typedKeys(out[0].row) ? 14 : 8);
+		var rows = out.map(function (x) { return x.row; });
+		rows.exact = !!out[0] && out[0].s >= 20;
+		return rows;
 	}
 
 	/* ------------------------------------------------------------ drawing */
@@ -122,6 +138,7 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		if (row.run) {
 			a.addEventListener('click', function (e) {
 				e.preventDefault();
+				if (row.command) { close(); }
 				row.run();
 			});
 		}
@@ -151,12 +168,14 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		if (alone) {
 			sections = first;
 		} else if (!words.length) {
-			sections = sections.concat(after);
+			var can = commands().filter(function (r) { return !r.typed; });
+			sections = sections.concat(can.length ? [{ name: 'Do', rows: can }] : [], after);
 		} else {
 			var links = found(words);
 			var all = new URL(cfg.all);
 			all.searchParams.set('s', q);
-			sections = first.concat(links.length ? [{ name: 'Menu', rows: links }] : [], live, after, [{ name: 'Search', rows: [{ title: 'Search all of AstraVita for “' + q + '”', url: all.href, icon: 'search' }] }]);
+			var mine = links.length ? [{ name: 'Menu', rows: links }] : [];
+			sections = (links.exact ? mine.concat(first) : first.concat(mine)).concat(live, after, [{ name: 'Search', rows: [{ title: 'Search all of AstraVita for “' + q + '”', url: all.href, icon: 'search' }] }]);
 		}
 		var inner = make('div', 'avs-in');
 		sections.forEach(function (section, i) {
@@ -358,8 +377,33 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		if (before && before !== document.body && before.isConnected && !before.closest('.avtp-search')) { before.focus({ preventScroll: true }); }
 		else { input.blur(); }
 	}
-	function follow(row) {
-		if (row.fill) { fill(row.fill); } else if (row.url === '#copy') { copy(null); } else if (away(row.url)) { window.open(row.url, '_blank', 'noopener'); } else { location.href = row.url; }
+	/** A shortcut with Ctrl or Alt: the menu opens with this line chosen, Enter goes there. */
+	function choose(row) {
+		if (row.fill) { fill(row.fill); return; }
+		fill(row.title);
+		var at = rows.findIndex(function (a) { return row.url && a.getAttribute('href') === row.url; });
+		if (at > 0) { select(at, true); }
+	}
+	/** Typing opens the menu, unless the person turned it off (single keys can get in the way of voice control). */
+	function keysOn() { try { return localStorage.avtpKeys !== 'off'; } catch (err) { return true; } }
+	function taken(el) {
+		return typing(el) || !!(el && el.closest && el.closest('dialog,[role=dialog]:not(#avs),[role=slider],[role=listbox]:not(.avs-list),[role=menu],[role=radiogroup],[role=application],[data-own-keys],video,audio')) || !!document.querySelector('dialog[open]');
+	}
+	function typeAnywhere(e, at) {
+		if (outside || e.ctrlKey !== e.altKey || e.metaKey || e.repeat || !keysOn()) { return false; }
+		if (e.ctrlKey && !(e.getModifierState && e.getModifierState('AltGraph'))) { return false; }
+		var dead = e.key === 'Dead';
+		if (!dead && (Array.from(e.key).length !== 1 || !/[\p{L}\p{N}!?#@/]/u.test(e.key)) || taken(at)) { return false; }
+		if (isOpen()) { // The field lost the focus: the key goes into it.
+			if (panel) { return false; }
+			input.focus();
+			return true;
+		}
+		if (dead || e.key === '/') { open(''); if (!dead) { e.preventDefault(); } return true; } // The browser writes the mark and its letter itself.
+		e.preventDefault();
+		open(e.key);
+		input.setSelectionRange(input.value.length, input.value.length);
+		return true;
 	}
 
 	/* ------------------------------------------------------------ keyboard */
@@ -381,13 +425,12 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		});
 	}
 	bind();
-	var typed = '', last = 0;
 
 	function onKey(e) {
-		if (e.isComposing || e.defaultPrevented || e.getModifierState && e.getModifierState('AltGraph')) { // AltGr types Latvian letters.
-			return;
-		}
-		var pressed = combo(e), at = focused(), inside = isOpen() && box.contains(at);
+		if (e.isComposing || e.defaultPrevented) { return; }
+		var at = focused(), inside = isOpen() && box.contains(at);
+		if (typeAnywhere(e, at) || e.getModifierState && e.getModifierState('AltGraph')) { return; } // AltGr types Latvian letters.
+		var pressed = combo(e);
 		if (pressed === cfg.open && !e.repeat) {
 			if (at && at.isContentEditable) { return; } // Ctrl+K adds a link in text editors.
 			e.preventDefault();
@@ -419,30 +462,9 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		if (!pressed || e.repeat) {
 			return;
 		}
-		if (pressed.indexOf('+') > -1) {
-			if (shortcuts[pressed] && !typing(at)) {
-				e.preventDefault();
-				follow(shortcuts[pressed]);
-			}
-			return;
-		}
-		if (typing(at)) {
-			return;
-		}
-		// Plain keys one after another, within a second.
-		var now = Date.now();
-		typed = (now - last < 1000 && typed ? typed + ' ' : '') + pressed;
-		last = now;
-		while (typed) {
-			if (shortcuts[typed]) {
-				e.preventDefault();
-				follow(shortcuts[typed]);
-				typed = '';
-				return;
-			}
-			var starts = Object.keys(shortcuts).some(function (s) { return s.indexOf(typed + ' ') === 0; });
-			if (starts) { return; }
-			typed = typed.split(' ').slice(1).join(' ');
+		if (pressed.indexOf('+') > -1 && shortcuts[pressed] && !typing(at)) {
+			e.preventDefault();
+			choose(shortcuts[pressed]);
 		}
 	}
 	document.addEventListener('keydown', function (e) {
@@ -487,7 +509,7 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 		if (touch) {
 			tip.textContent = from.tagName === 'SUMMARY' ? 'Menu and search are here' : 'Tap here for the menu and search';
 		} else {
-			tip.append('Press ', keys(cfg.open), ' to open the menu');
+			tip.append(keysOn() ? 'Just start typing, or press ' : 'Press ', keys(cfg.open), keysOn() ? ' for the menu' : ' to open the menu');
 		}
 		document.body.appendChild(tip);
 		var left = Math.max(8, Math.min(at.left, window.innerWidth - tip.offsetWidth - 8));
@@ -595,6 +617,14 @@ window.AstraVitaSearch = { start: function (cfg, root) {
 			if (document.readyState === 'complete') { begin(); } else { window.addEventListener('load', begin, { once: true }); }
 		}
 	}
+	/** The places and commands for a text: title, about, icon, and a url or run. For deep thinking. */
+	window.AstraVitaSearch.find = function (text) {
+		var all = new URL(cfg.all);
+		all.searchParams.set('s', text);
+		return found(plain(text).split(/\s+/).filter(Boolean)).filter(function (r) { return r.run || r.url && r.url !== '#copy'; }).concat({ title: 'Search for “' + text + '”', about: 'In all of AstraVita', url: all.href, icon: 'search' }).map(function (r) {
+			return { name: r.title, text: r.about || '', svg: icon(r.icon).querySelector('svg'), url: r.run ? '' : r.url, run: r.run, tone: '' };
+		});
+	};
 	window.AstraVitaSearch.open = open;
 	window.AstraVitaSearch.close = close;
 	window.AstraVitaSearch.fill = fill;

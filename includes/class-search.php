@@ -14,6 +14,7 @@ final class AVTP_Search {
 
 	public static function init(): void {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ), 20 );
+		add_action( 'login_enqueue_scripts', array( __CLASS__, 'assets' ), 35 ); // After the bar.
 		add_action( 'rest_api_init', array( 'AVTP_Search_Results', 'register' ) );
 		AVTP_Search_Admin::init();
 		if ( false === get_site_option( AVTP_Search_Settings::OPTION ) && is_array( get_site_option( 'avs_settings' ) ) ) {
@@ -149,7 +150,7 @@ final class AVTP_Search {
 	public static function config( bool $embed = false ): array {
 		$settings = AVTP_Search_Settings::get();
 		$sections = array();
-		$icons    = array( 'search' => self::icon( 'search' ), 'close' => self::icon( 'close' ), 'page' => self::icon( 'page' ), 'groups' => self::icon( 'groups' ), 'members' => self::icon( 'members' ) );
+		$icons    = array( 'search' => self::icon( 'search' ), 'close' => self::icon( 'close' ), 'page' => self::icon( 'page' ), 'groups' => self::icon( 'groups' ), 'members' => self::icon( 'members' ), 'wide' => self::icon( 'wide' ), 'deep' => self::icon( 'deep' ) );
 		foreach ( self::sections() as $name => $rows ) {
 			$list = array();
 			foreach ( $rows as $row ) {
@@ -180,6 +181,10 @@ final class AVTP_Search {
 		}
 		wp_enqueue_style( 'avtp-search', AVTP_URL . 'assets/search.css', array( 'avtp-bar' ), AVTP_VERSION );
 		wp_enqueue_script( 'avtp-search', AVTP_URL . 'assets/search.js', array(), AVTP_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
-		wp_add_inline_script( 'avtp-search', 'window.AVTP_SEARCH=' . wp_json_encode( self::config(), JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . ';', 'before' );
+		$config = self::config();
+		if ( doing_action( 'login_enqueue_scripts' ) ) {
+			$config['start'] = 'off'; // Nobody who is logging in wants an introduction.
+		}
+		wp_add_inline_script( 'avtp-search', 'window.AVTP_SEARCH=' . wp_json_encode( $config, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . ';', 'before' );
 	}
 }

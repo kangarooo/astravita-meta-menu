@@ -48,7 +48,7 @@ Without a menu: Home, BuddyPress Activity / Members / Groups, and the pages `the
 - All links of the bar, own links, Create, account pages and "Copy the link to this page".
 - Results while typing: members, groups and published pages of the main site. Kids accounts, hidden groups, drafts and password-protected pages are never shown.
 - **Network Admin → Search:** the key, what a first visit shows, keywords and shortcuts for every link, and own links.
-- Keywords work with and without marks (`zinas` finds `ziņas`). A shortcut is two or three keys one after another (`g m`), or a key with Ctrl or Alt.
+- Keywords work with and without marks (`zinas` finds `ziņas`). A shortcut is two or three keys one after another (`g m`), or a key with Ctrl or Alt. It chooses the line in the menu; Enter opens it.
 - **First visit:** the menu comes out of the search field once, goes back into it, and a sign shows Ctrl+K. It never covers the page after that, and any scroll, Esc or click ends it early. Remembered in the browser.
 - **On outside pages** there is no introduction, the visitor counts as logged out, and only Ctrl+K works, not `g m`. A page that already uses Ctrl+K keeps it.
 - Kids accounts don't get the menu.
@@ -124,7 +124,9 @@ For plugins: filters `astravita_today`, `avtp_wheel`, `avtp_share`, `avtp_show_s
 - Groups are in the menu even when the menu in wp-admin forgot them. Share has its name beside the picture.
 
 ## 0.11.0
-**F**: full screen without the menus. **D**: deep thinking. They work when nobody is typing, on every keyboard layout, and can be switched off in the menu grid. Alt M and Alt K still work. Ctrl F stays what it is in every browser: find on the page.
+**Just type:** when nobody is writing in a field, any letter or number opens the menu with it, like a command line. Nothing opens by itself: a shortcut (`g m`, `f`, `d`) only chooses its line, and Enter goes there. `g` lists every place with its keys. Alt M (full screen) and Alt K (deep thinking) still work at once. The menu grid has a switch for it. A page that needs letters itself puts `data-own-keys` on its element. Ctrl F stays what it is in every browser.
+
+Other code adds commands: `(window.AstraVitaCommands = window.AstraVitaCommands || []).push(() => [{ title, about, icon, keywords, shortcut, command: true, typed: true, run }])`. `typed`: only shown when it is searched for.
 
 ## 0.12.0: everything once, and it moves
 - **Left side:** stands open at the first page of a visit, slides in after two seconds or at the first click, and the page itself does not move, comes out under the mouse or the keyboard. The pin keeps it open. Coloured tiles; a number says how many new things a place has since this browser opened it (`GET avtp/v1/news`, filter `avtp_news`).
