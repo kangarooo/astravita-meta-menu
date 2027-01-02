@@ -32,11 +32,11 @@ final class AVTP_Bar {
 	/** Sections of the menu grid, by icon; also the order inside a section. */
 	const SECTIONS = array(
 		'People'           => array( 'home', 'activity', 'members', 'groups', 'pages', 'newpage', 'links', 'websites', 'talents', 'meetzy' ),
-		'Life Game'        => array( 'projects', 'resolutions', 'later', 'medals', 'votes', 'contests', 'events', 'theatre', 'learn' ),
-		'Market and help'  => array( 'market', 'shop', 'needs' ),
+		'Life Game'        => array( 'projects', 'resolutions', 'later', 'medals', 'votes', 'contests', 'events', 'theatre', 'learn', 'kids' ),
+		'Market and help'  => array( 'market', 'shop', 'tickets', 'needs', 'organisations', 'funding' ),
 		'Share and invite' => array( 'invite', 'cards', 'ask', 'planner', 'stats' ),
 		'You'              => array( 'site' ),
-		'AstraVita'        => array( 'about', 'contact', 'check', 'printshop', 'join' ),
+		'AstraVita'        => array( 'about', 'contact', 'check', 'printshop', 'near', 'join', 'ads' ),
 	);
 
 	/** Which links become tabs first, by icon. A menu item with the CSS class "tab" comes before all of them. */
@@ -130,6 +130,12 @@ final class AVTP_Bar {
 		'stats'    => '<path d="M4 20h16M7 20v-6M12 20V5M17 20V10"/>',
 		'check'    => '<path d="M12 3l7.500 3v5.500c0 4.500-3 7.700-7.500 9.500-4.500-1.800-7.500-5-7.500-9.500V6z"/><path d="M8.700 12l2.300 2.300 4.300-4.600"/>',
 		'printshop' => '<path d="M7 8V3.500h10V8M7 17H4V9.500A1.500 1.500 0 0 1 5.500 8h13A1.500 1.500 0 0 1 20 9.500V17h-3"/><path d="M7 14h10v6.500H7z"/>',
+		'near'     => '<path d="M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11z"/><path d="M9.500 9V6.800h5V9M9 12h-.5V9h7v3H15M9.800 11h4.400v2.500H9.800z"/>',
+		'tickets'  => '<path d="M3 7v3.500a1.500 1.500 0 0 1 0 3V17h18v-3.500a1.500 1.500 0 0 1 0-3V7H3z"/><path d="M14.500 7v2M14.500 11v2M14.500 15v2"/>',
+		'organisations' => '<path d="M4 21V5l8-2v18M12 9h8v12M2 21h20"/><path d="M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2"/>',
+		'funding'  => '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.700 3.100 3 7 3s7-1.300 7-3V6M5 12v6c0 1.700 3.100 3 7 3s7-1.300 7-3v-6"/>',
+		'kids'     => '<circle cx="12" cy="9" r="5.500"/><path d="M10 8.500h.01M14 8.500h.01M10.200 11c1 .9 2.600.9 3.600 0M12 14.500l-1.500 2h3zM12 16.500c0 2-2 2-2 4.500"/>',
+		'ads'      => '<path d="M4 10v4h3l8 4.500v-13L7 10z"/><path d="M18 9.500a3.500 3.500 0 0 1 0 5M7 14l1.500 5.500h2.500L9.800 15.500"/>',
 		'pin'      => '<path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/>',
 		'menu'     => '<path d="M4 7h16M4 12h16M4 17h16"/>',
 		'star'     => '<path d="M12 2l2.6 6.8L22 9.3l-5.6 4.6L18 21l-6-3.8L6 21l1.6-7.1L2 9.3l7.4-.5z"/>',
@@ -205,6 +211,15 @@ final class AVTP_Bar {
 			'share'        => 'planner',
 			'share-statistics' => 'stats',
 			'print-shops'  => 'printshop',
+			'printers'     => 'near',
+			'organizations' => 'organisations',
+			'fund'         => 'funding',
+			'donate'       => 'funding',
+			'kids-space'   => 'kids',
+			'children'     => 'kids',
+			'life-curriculum' => 'learn',
+			'curriculum'   => 'learn',
+			'advertise'    => 'ads',
 			'contest'      => 'contests',
 			'to-do'        => 'projects',
 			'todo'         => 'projects',
@@ -217,7 +232,16 @@ final class AVTP_Bar {
 		return isset( self::ICONS[ $slug ] ) ? $slug : 'star';
 	}
 
+	/** A place without a picture of its own: the first letter of its name, so that such places do not all look the same. */
+	private static function letter( string $label ): string {
+		$first = mb_substr( trim( wp_strip_all_tags( $label ) ), 0, 1 );
+		return 'letter-' . ( function_exists( 'mb_strtoupper' ) ? mb_strtoupper( $first ) : strtoupper( $first ) ); // WordPress brings its own mb_substr, not this one.
+	}
+
 	public static function icon( string $name ): string {
+		if ( str_starts_with( $name, 'letter-' ) ) {
+			return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><text x="12" y="16.300" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" stroke="none">' . esc_html( mb_substr( $name, 7 ) ) . '</text></svg>';
+		}
 		$paths = self::ICONS[ $name ] ?? self::ICONS['star'];
 		return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $paths . '</svg>';
 	}
@@ -427,6 +451,9 @@ final class AVTP_Bar {
 				if ( 'star' === ( $item['icon'] ?? 'star' ) ) {
 					$item['icon'] = self::icon_for( (string) $item['url'] );
 				}
+				if ( 'star' === $item['icon'] || ! isset( self::ICONS[ $item['icon'] ] ) ) {
+					$item['icon'] = self::letter( (string) $item['label'] );
+				}
 				if ( ! empty( $item['children'] ) ) {
 					$item['children'] = $walk( (array) $item['children'] );
 				}
@@ -451,7 +478,7 @@ final class AVTP_Bar {
 			// WordPress and a plugin both added the same page: one link, with what the plugin says about it.
 			$same = strtolower( trim( (string) $item['label'] ) ) . '|' . untrailingslashit( (string) $item['url'] );
 			if ( isset( $out[ $same ] ) && ! in_array( (string) $item['url'], array( '', '#' ), true ) ) {
-				if ( 'star' === $out[ $same ]['icon'] ) {
+				if ( str_starts_with( (string) $out[ $same ]['icon'], 'letter-' ) ) {
 					unset( $out[ $same ]['icon'] );
 				}
 				$out[ $same ] = array_filter( $out[ $same ] ) + $item;
