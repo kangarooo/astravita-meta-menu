@@ -473,13 +473,15 @@
 	}, { passive: true });
 
 	/* For the search menu: typed and chosen like a place. */
-	(window.AstraVitaCommands = window.AstraVitaCommands || []).push(function () {
+	function commands() {
 		var on = html.hasAttribute('data-avtp-focus');
 		return [
 			{ title: on ? 'Show the menus' : 'Full screen', about: on ? 'Back to the page with its menus' : 'The page without the menus', icon: 'wide', shortcut: 'f', keywords: 'full screen, hide menus, focus, pilnekrāns, paslēpt izvēlni', command: true, run: function () { focus(!on); } },
 			{ title: 'Deep thinking', about: 'One thing at a time', icon: 'deep', shortcut: 'd', keywords: 'focus, read, think, dziļā domāšana, lasīt', command: true, run: map }
 		];
-	});
+	}
+	commands.from = 'deep'; // The theme may start this script again with a new menu: only the last one counts.
+	window.AstraVitaCommands = (window.AstraVitaCommands || []).filter(function (f) { return f.from !== 'deep'; }).concat(commands);
 
 	/* The first visit: a few parts of this page light up one after the other, without the full screen. */
 	window.AstraVitaDeep = {
@@ -543,7 +545,7 @@
 		if (html.hasAttribute('data-avtp-focus')) { wake(); }
 		if (tab.get('avtpDeep') === 'page') { setTimeout(function () { page(true); }, 250); }
 	});
-	if (html.hasAttribute('data-avtp-deep')) {
+	if (html.hasAttribute('data-avtp-deep') || (html.hasAttribute('data-avtp-focus') && tab.get('avtpDeep') === 'page')) {
 		var begin = function () { setTimeout(function () { page(true); }, 250); };
 		if (document.readyState === 'complete') { begin(); } else { window.addEventListener('load', begin, { once: true }); }
 	}
